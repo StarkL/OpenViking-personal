@@ -1,0 +1,26 @@
+# 构建产物与本地工具链（运行时、备份、下载的依赖包）
+/build/
+
+# 打包输出（exe 安装包、源码压缩包）
+/dist/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 编辑器个人配置
+/.idea/
+
+# 日志
+*.log
+
+# 使用指南网页：打包时由 scripts/build_guide.py 从 docs/ 生成
+/app/ui/guide/
+
+# 最终交付物（Word、PPT 导出结果），二进制文件不进历史，需另行备份
+/docs/*.docx
+/draft/分享PPT/输出/
+
+# 草稿里的验收、方案截图；assets 目录下的素材图保留
+/draft/**/*.png
+!/draft/**/assets/**/*.png

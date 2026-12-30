@@ -1,0 +1,1452 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenViking 个人版</title>
+<style>
+  :root {
+    --ink: #1a1a1a; --ink-2: #5b5b5b; --ink-3: #8a8a8a;
+    --hair: #e4e4e1; --hair-2: #f0f0ec; --paper: #fafaf7; --white: #ffffff;
+    --accent: #e8ff3d; --ok: #15803d; --warn: #c2410c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body { font-family: var(--sans); color: var(--ink); background: var(--white); display: flex; height: 100vh; }
+  /* 菜单和按钮不参与文字选中，避免拖选内容时把操作控件一起选上 */
+  .rail, .btn, .log-auto { -webkit-user-select: none; user-select: none; }
+
+  .rail { width: 196px; flex-shrink: 0; height: 100%; min-height: 0; border-right: 1px solid var(--hair); background: var(--paper); display: flex; flex-direction: column; }
+  .rail .logo { padding: 18px 18px 14px; border-bottom: 1px solid var(--hair); font-weight: 700; font-size: 15px; }
+  .rail .logo small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-3); margin-top: 3px; font-family: var(--mono); }
+  .nav { display: flex; flex-direction: column; padding: 10px 0; }
+  .nav button { text-align: left; background: none; border: 0; border-left: 3px solid transparent; padding: 11px 18px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink-2); display: flex; align-items: center; gap: 8px; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+  .nav button:hover { background: #f3ffc4; color: var(--ink); border-left-color: var(--ink); }
+  .nav button:active { background: var(--accent); }
+  .nav button[aria-current="page"] { background: var(--ink); color: #fff; font-weight: 600; }
+  .nav button[aria-current="page"]:hover { background: #2b2b2b; border-left-color: transparent; }
+  .nav button .n { font-family: var(--mono); font-size: 11px; opacity: .65; margin-left: auto; }
+  .rail .foot { margin-top: auto; padding: 12px 18px; border-top: 1px solid var(--hair); font-size: 11px; color: var(--ink-3); line-height: 1.7; }
+  .rail .foot .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); margin-right: 5px; }
+  .rail .foot .dot.on { background: var(--ok); }
+
+  .main { flex: 1; min-width: 0; height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .head { flex-shrink: 0; padding: 20px 26px 14px; border-bottom: 1px solid var(--hair); display: flex; align-items: baseline; gap: 12px; }
+  .head h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+  .head .sub { font-size: 12px; color: var(--ink-3); }
+  .head .right { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); }
+  .body { padding: 20px 26px; flex: 1; min-height: 0; overflow-y: auto; }
+
+  .btn { font: inherit; font-size: 12px; cursor: pointer; padding: 7px 14px; border: 1px solid var(--ink); background: var(--white); color: var(--ink); transition: background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .08s ease, opacity .15s ease; }
+  .btn:hover:not(:disabled) { background: #f3ffc4; border-color: var(--ink); }
+  .btn:active:not(:disabled) { transform: translateY(1px); background: var(--accent); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: var(--ink); color: #fff; font-weight: 600; }
+  .btn.primary:hover:not(:disabled) { background: #2b2b2b; box-shadow: 0 0 0 2px rgba(232, 255, 61, .55); }
+  .btn.primary:active:not(:disabled) { background: #000; box-shadow: 0 0 0 2px rgba(232, 255, 61, .8); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.loading { cursor: progress; }
+  .btn.loading::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btn-spin .7s linear infinite; vertical-align: -1px; }
+  @keyframes btn-spin { to { transform: rotate(360deg); } }
+  .setup-banner { border: 1px solid var(--ink); background: var(--accent); color: var(--ink); font-size: 12px; line-height: 1.6; padding: 10px 14px; margin-bottom: 16px; }
+  .setup-banner b { font-weight: 700; }
+  .alert-banner { border: 1px solid var(--warn); background: #fff6f3; color: var(--ink); font-size: 12px; line-height: 1.7; padding: 10px 14px; margin-bottom: 16px; display: none; }
+  .alert-banner b { font-weight: 700; color: var(--warn); }
+  .alert-banner .btn { margin-top: 8px; }
+  .upgrade-banner { margin: 12px 20px 0; flex: none; }
+
+  .card { border: 1px solid var(--hair); background: var(--white); }
+  .card + .card { margin-top: 16px; }
+  .card-h { padding: 11px 15px; border-bottom: 1px solid var(--hair); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .card-b { padding: 15px; }
+  .guide-frame { flex: 1; min-height: 0; width: 100%; border: 0; }
+  #changelog-list .card-h { display: flex; align-items: center; gap: 8px; }
+  #changelog-list h4 { margin: 10px 0 4px; font-size: 12px; }
+  #changelog-list h4:first-child { margin-top: 0; }
+  #changelog-list ul { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.9; color: var(--ink-2); }
+  .panel[data-panel="settings"] .head { padding: 22px 28px 16px; }
+  .panel[data-panel="settings"] .body { padding: 24px 28px 28px; }
+  .panel[data-panel="settings"] .card + .card { margin-top: 20px; }
+  .panel[data-panel="settings"] .card-h { padding: 13px 20px; }
+  .panel[data-panel="settings"] .card-b { padding: 20px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field .k { font-size: 13px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; }
+  .field .k .d { font-size: 11px; font-weight: 400; color: var(--ink-3); }
+  .field .inline { display: flex; gap: 8px; align-items: center; }
+  .field .inline input { flex: 1; min-width: 0; }
+  .field input[type="text"], .field input[type="password"] { width: 100%; font: inherit; font-size: 12px; padding: 9px 11px; border: 1px solid var(--ink); font-family: var(--mono); transition: background-color .15s ease, box-shadow .15s ease; }
+  .field input[type="text"]:hover, .field input[type="password"]:hover { background: var(--paper); }
+  .field input[type="text"]:focus, .field input[type="password"]:focus { outline: none; background: var(--white); box-shadow: 0 0 0 2px var(--accent); }
+  .field .inline .btn { flex-shrink: 0; white-space: nowrap; }
+  .field .hint { margin-top: 0; }
+  #test-result { margin-top: 12px; }
+  .set-group { margin-bottom: 30px; }
+  .set-group > h3 { margin: 0 0 4px; font-size: 15px; }
+  .set-group > p { margin: 0 0 12px; font-size: 12px; color: var(--ink-3); }
+  .set-rows .set-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--hair-2); }
+  .set-rows .set-lbl { width: 130px; flex-shrink: 0; }
+  .set-rows .set-lbl b { font-size: 13px; }
+  .set-rows .set-lbl small { display: block; font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+  .set-rows .set-ctl { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .set-rows .set-ctl input[type="text"] { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 8px 10px; border: 1px solid var(--ink); font-family: var(--mono); transition: background-color .15s ease, box-shadow .15s ease; }
+  .set-rows .set-ctl input[type="text"]:hover { background: var(--paper); }
+  .set-rows .set-ctl input[type="text"]:focus { outline: none; background: var(--white); box-shadow: 0 0 0 2px var(--accent); }
+  .set-rows .set-ctl .hint { flex-basis: 100%; margin-top: 0; }
+  .set-rows .set-ctl .actions { margin-left: auto; display: flex; gap: 8px; }
+  .set-rows .set-note { padding: 0 18px 14px 162px; margin: 0; border-bottom: 1px solid var(--hair-2); }
+  .set-rows .set-row:has(+ .set-note) { border-bottom: 0; padding-bottom: 8px; }
+  .set-rows .result { margin: 0 18px 14px; }
+  .set-rows .result.svc-log { margin-top: 14px; border-bottom: 1px solid var(--ink); }
+  .set-rows > :last-child { border-bottom: 0; }
+  .set-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel[data-panel="settings"] .set-two > .card + .card { margin-top: 0; }
+  .set-two .card-b { display: flex; flex-direction: column; gap: 14px; }
+  .set-two .card-h .pill { margin-left: 8px; font-weight: 400; }
+  .set-two .result { margin-top: 0; }
+  .set-pair { display: grid; grid-template-columns: 1fr 88px; gap: 12px; }
+  .set-test { display: flex; align-items: center; gap: 10px; }
+  .status-row { display: flex; align-items: center; gap: 14px; }
+  .status-row .actions { margin-left: auto; display: flex; gap: 8px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat { border: 1px solid var(--hair); padding: 14px 16px; }
+  .stat .n { font-size: 24px; font-weight: 700; font-family: var(--mono); }
+  .stat .l { font-size: 11px; color: var(--ink-3); margin-top: 4px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 9px 12px; border-bottom: 1px solid var(--ink); letter-spacing: .04em; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--hair); font-size: 12px; }
+
+  .row { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--hair-2); }
+  .row:last-child { border-bottom: 0; }
+  .row .lbl { width: 140px; flex-shrink: 0; }
+  .row .lbl .k { font-size: 13px; font-weight: 600; }
+  .row .lbl .d { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+  .row .ctl { flex: 1; }
+  .row .ctl input[type="text"], .row .ctl input[type="password"] { width: 100%; font: inherit; font-size: 12px; padding: 8px 10px; border: 1px solid var(--ink); font-family: var(--mono); transition: background-color .15s ease, box-shadow .15s ease; }
+  .row .ctl input[type="text"]:hover, .row .ctl input[type="password"]:hover { background: var(--paper); }
+  .row .ctl input[type="text"]:focus, .row .ctl input[type="password"]:focus { outline: none; background: var(--white); box-shadow: 0 0 0 2px var(--accent); }
+  .row .ctl .btn { margin-top: 8px; }
+  .row .ctl .inline { display: flex; gap: 8px; align-items: center; }
+  .row .ctl .inline input[type="text"], .row .ctl .inline input[type="password"] { flex: 1; min-width: 0; }
+  .row .ctl .inline .btn { margin-top: 0; flex-shrink: 0; white-space: nowrap; }
+  .hint { font-size: 11px; color: var(--ink-3); margin-top: 5px; line-height: 1.5; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border: 1px solid var(--hair); color: var(--ink-3); }
+  .pill.on { border-color: var(--ink); color: var(--ink); background: var(--accent); }
+  .pill.ok { border-color: var(--ok); color: var(--ok); }
+  .pill.bad { border-color: var(--warn); color: var(--warn); }
+  .note { font-size: 12px; color: var(--ink-2); line-height: 1.7; border-left: 3px solid var(--ink); padding: 8px 12px; background: var(--paper); margin-top: 14px; }
+  .result { margin-top: 12px; border: 1px solid var(--hair); padding: 10px 12px; font-size: 12px; font-family: var(--mono); line-height: 1.7; background: var(--paper); display: none; white-space: pre-wrap; }
+  .result.show { display: block; }
+  /* 重建索引进度条 */
+  .reindex-bar { -webkit-appearance: none; appearance: none; width: calc(100% - 36px); height: 10px; margin: 14px 18px 12px; border: 1px solid var(--ink); }
+  .reindex-bar::-webkit-progress-bar { background: #fff; }
+  .reindex-bar::-webkit-progress-value { background: var(--ink); transition: width .3s ease; }
+  /* 日志页：撑满内容区，日志框内部滚动 */
+  .log-body { display: flex; flex-direction: column; overflow: hidden; }
+  .log-view { flex: 1; min-height: 0; margin: 0; overflow: auto; border: 1px solid var(--hair); background: var(--paper); padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+  .log-view .lv-error { color: var(--warn); font-weight: 600; background: #fff1ec; }
+  .log-view .lv-warn { color: #a16207; background: #fffbe6; }
+  .log-auto { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; cursor: pointer; }
+  /* 日志来源切换：服务日志 / 异常日志 */
+  .log-tabs { display: inline-flex; margin-right: 8px; }
+  .log-tabs .btn { border-radius: 0; margin-left: -1px; padding: 5px 12px; }
+  .log-tabs .btn.active { background: var(--ink); color: #fff; font-weight: 600; }
+  .btn.small { padding: 3px 10px; }
+  .result.prompt-preview { max-height: 240px; overflow: auto; }
+  /* 服务启停日志：高亮底色 + 强调色左边框，引起用户注意 */
+  .result.svc-log { background: #fff8c5; border-color: var(--ink); border-left: 4px solid var(--accent-ink, #b45309); color: var(--ink); font-weight: 600; }
+  .result.svc-log.bad { background: #fff1ec; border-color: var(--warn); border-left-color: var(--warn); color: var(--warn); }
+  .result.ok { border-color: var(--ok); color: var(--ok); }
+  .result.bad { border-color: var(--warn); color: var(--warn); background: #fff6f3; }
+  .agent-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--hair); font-size: 13px; transition: background-color .15s ease; }
+  .agent-row:hover { background: var(--paper); }
+  .agent-row .chk { width: 15px; height: 15px; border: 1.5px solid var(--ink); display: inline-block; position: relative; cursor: pointer; flex-shrink: 0; transition: background-color .15s ease; }
+  .agent-row .chk:hover { background: #f3ffc4; }
+  .agent-row .chk.on::after { content: ""; position: absolute; inset: 2px; background: var(--ink); }
+  .agent-row.disabled .chk, .agent-row.disabled .agent-text, .agent-row.disabled .mode { opacity: .55; }
+  .agent-row.disabled:hover { background: transparent; }
+  .agent-row .chk.disabled { cursor: not-allowed; border-color: var(--ink-3); background: var(--paper); }
+  .agent-row .chk.disabled:hover { background: var(--paper); }
+  .agent-row .meta { font-size: 11px; color: var(--ink-3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-row .agent-text { flex: 1; min-width: 0; }
+  .agent-row .mode { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+
+  /* 首次使用引导：遮罩用 clip-path 挖洞，洞内的真实控件仍可点击 */
+  .tour-dim { position: fixed; inset: 0; z-index: 900; background: rgba(26, 26, 26, .58); display: none; }
+  .tour-ring { position: fixed; z-index: 901; border: 2px solid var(--accent); box-shadow: 0 0 0 3px rgba(26, 26, 26, .9); pointer-events: none; display: none; }
+  .tour-pop { position: fixed; z-index: 902; width: 360px; background: var(--white); border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); display: none; }
+  .tour-pop::before { content: ""; position: absolute; top: -9px; left: 28px; width: 14px; height: 14px; background: var(--accent); border-left: 1.5px solid var(--ink); border-top: 1.5px solid var(--ink); transform: rotate(45deg); }
+  .tour-pop.above::before { top: auto; bottom: -9px; background: var(--white); border: 0; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+  .tour-pop.floating::before { display: none; }
+  .tour-pop-h { background: var(--accent); border-bottom: 1.5px solid var(--ink); padding: 10px 16px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tour-dots { margin-left: auto; display: flex; gap: 5px; }
+  .tour-dots i { width: 8px; height: 8px; border: 1.5px solid var(--ink); }
+  .tour-dots i.on { background: var(--ink); }
+  .tour-pop-b { padding: 14px 16px 6px; }
+  .tour-pop-b h4 { margin: 0 0 6px; font-size: 15px; }
+  .tour-pop-b p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.75; color: var(--ink-2); }
+  .tour-todo { font-size: 12px; background: var(--paper); border-left: 3px solid var(--ink); padding: 8px 10px; margin: 8px 0; line-height: 1.7; }
+  .tour-todo.ok { border-left-color: var(--ok); color: var(--ok); }
+  .tour-pop-f { padding: 10px 16px 14px; display: flex; align-items: center; gap: 8px; }
+  .tour-pop-f .tour-skip { margin-right: auto; background: none; border: 0; font: 12px var(--sans); color: var(--ink-3); cursor: pointer; padding: 0; }
+  .tour-pop-f .tour-skip:hover { color: var(--ink); }
+  .tour-done { position: fixed; z-index: 902; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 460px; background: var(--white); border: 1.5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); padding: 28px; display: none; }
+  .tour-done .ic { width: 48px; height: 48px; background: var(--accent); border: 1.5px solid var(--ink); display: grid; place-items: center; font-size: 24px; margin-bottom: 14px; }
+  .tour-done h2 { margin: 0 0 8px; font-size: 20px; }
+  .tour-done p { font-size: 13px; line-height: 1.8; color: var(--ink-2); margin: 0 0 16px; }
+  .tour-done .tip { border-left: 3px solid var(--ink); background: #f6ffd0; padding: 10px 14px; font-size: 13px; line-height: 1.8; color: var(--ink); margin-bottom: 18px; }
+</style>
+</head>
+<body>
+  <aside class="rail">
+    <div class="logo">OpenViking<small>个人版 <span id="app-version"></span></small></div>
+    <nav class="nav">
+      <button data-tab="overview" aria-current="page">概览</button>
+      <button data-tab="agents">智能体接入 <span class="n" id="nav-agents">0</span></button>
+      <button data-tab="settings">设置</button>
+      <button data-tab="logs">日志</button>
+      <button data-tab="guide">使用指南</button>
+      <button data-tab="changelog">更新日志</button>
+    </nav>
+    <div class="foot">
+      <div><span class="dot" id="foot-dot"></span><span id="foot-text">检查中…</span></div>
+      <div id="foot-extra"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- 老安装自动升级向量维度时的进度与结果 -->
+    <div class="alert-banner upgrade-banner" id="upgrade-banner">
+      <div id="upgrade-text"></div>
+      <button class="btn" id="btn-cancel-upgrade">取消等待</button>
+    </div>
+    <!-- 概览 -->
+    <section class="panel" data-panel="overview">
+      <div class="head">
+        <h2>概览</h2>
+        <span class="sub">记忆库当前状态</span>
+        <span class="right">
+          <button class="btn" id="btn-studio-top">打开 OpenViking 管理界面 ↗</button>
+        </span>
+      </div>
+      <div class="body">
+        <div class="alert-banner stale-banner"></div>
+        <div class="stat-grid">
+          <div class="stat"><div class="n" id="ov-memory">—</div><div class="l">条记忆</div></div>
+          <div class="stat"><div class="n" id="ov-agents">0</div><div class="l">个已接入智能体</div></div>
+          <div class="stat"><div class="n" id="ov-workspace">-</div><div class="l">数据目录</div></div>
+          <div class="stat"><div class="n" id="ov-status">-</div><div class="l">服务状态</div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-h">最近保存的记忆</div>
+          <div class="card-b" style="padding:0">
+            <table>
+              <thead><tr><th>名称</th><th>摘要</th><th>时间</th></tr></thead>
+              <tbody id="ov-recent"><tr><td colspan="3" style="color:var(--ink-3)">加载中…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="note">更完整的浏览、检索、编辑与文件树请点右上角「打开 OpenViking 管理界面」。</div>
+      </div>
+    </section>
+
+    <!-- 智能体接入 -->
+    <section class="panel" data-panel="agents" style="display:none">
+      <div class="head">
+        <h2>智能体接入</h2>
+        <span class="sub">检测本机客户端并一键接入</span>
+        <span class="right">
+          <button class="btn" id="btn-copy-prompt" title="复制一段提示词，粘贴给任意智能体，让它自己完成接入">复制接入提示词</button>
+          <button class="btn" id="btn-redetect">重新检测</button>
+          <button class="btn primary" id="btn-install-agents">一键接入选中智能体</button>
+        </span>
+      </div>
+      <div class="body">
+        <div class="alert-banner stale-banner"></div>
+        <div class="card" id="sec-agents">
+          <div class="card-h" id="agent-list-title">OpenViking 支持的客户端</div>
+          <div class="card-b" id="agent-list"></div>
+        </div>
+        <div class="result" id="install-result"></div>
+        <div class="note">
+          <b>说明：</b>列表为 OpenViking 支持的全部客户端：本机检测到的可勾选，未检测到的置灰不可选（安装后点「重新检测」）。Claude Code / Codex / Copilot / DeepSeek Harness / Antigravity 等使用完整集成（Hook 或进程内插件 + MCP 自动召回与记录），接入 DeepSeek Harness 前请先从托盘退出应用；WorkBuddy 使用 HTTP MCP 接入，模型需主动调用工具。WorkBuddy 会为连接器写入信任记录，若其已打开请重启；如仍提示「首次连接需要信任确认」，在 WorkBuddy 的「连接器 → 自定义连接器」中对 openviking 点「信任」。<br>
+          <b>一键接入没生效？</b>VS Code 内置的 Copilot 会话等客户端的配置位置不固定：点对应行右侧的「复制提示词」（或页头的「复制接入提示词」），粘贴到该智能体的对话里，让它自己完成接入（它做不到时，会告诉你手动添加的步骤）；完成后新开会话，确认它能调用 OpenViking 的工具。
+        </div>
+      </div>
+    </section>
+
+    <!-- 日志 -->
+    <section class="panel" data-panel="logs" style="display:none">
+      <div class="head">
+        <h2>日志</h2>
+        <span class="sub" id="log-meta">服务运行日志，排查问题时使用</span>
+        <span class="right">
+          <span class="log-tabs" id="log-tabs">
+            <button class="btn active" data-source="server">服务日志</button>
+            <button class="btn" data-source="error">异常日志</button>
+          </span>
+          <label class="log-auto"><input type="checkbox" id="log-auto" checked> 自动刷新</label>
+          <button class="btn" id="btn-log-refresh">刷新</button>
+          <button class="btn" id="btn-log-copy">复制</button>
+          <button class="btn" id="btn-log-open">打开日志目录</button>
+        </span>
+      </div>
+      <div class="body log-body">
+        <pre class="log-view" id="log-view">加载中…</pre>
+      </div>
+    </section>
+
+    <!-- 使用指南：正文由 scripts/build_guide.py 从 docs 手册生成 -->
+    <section class="panel" data-panel="guide" style="display:none">
+      <div class="head">
+        <h2>使用指南</h2>
+        <span class="sub">功能介绍与操作方式</span>
+        <span class="right">
+          <button class="btn" id="btn-tour">重新播放新手引导</button>
+          <button class="btn" id="btn-studio-guide">打开管理界面 ↗</button>
+        </span>
+      </div>
+      <iframe class="guide-frame" src="guide/index.html" title="使用指南正文"></iframe>
+    </section>
+
+    <!-- 更新日志 -->
+    <section class="panel" data-panel="changelog" style="display:none">
+      <div class="head">
+        <h2>更新日志</h2>
+        <span class="sub">每个版本改了什么</span>
+      </div>
+      <div class="body" id="changelog-list">加载中…</div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="panel" data-panel="settings" style="display:none">
+      <div class="head">
+        <h2>设置</h2>
+        <span class="sub">记忆存储、模型与运行参数</span>
+        <span class="right"><span id="set-addr"></span></span>
+      </div>
+      <div class="body">
+        <div class="alert-banner stale-banner"></div>
+        <div class="setup-banner" id="setup-banner" style="display:none">
+          <b>首次使用：</b>请先在「设置」页填写大模型的网关地址与 API Key（向量模型默认沿用，填写后失焦会自动保存），然后点击上方「启动」按钮启动服务。
+        </div>
+
+        <section class="set-group" id="sec-run">
+          <h3>运行</h3>
+          <p>服务是否在跑、监听哪个端口</p>
+          <div class="card set-rows">
+            <div class="set-row">
+              <div class="set-lbl"><b>服务状态</b><small id="svc-text"></small></div>
+              <div class="set-ctl">
+                <span class="pill" id="svc-pill">检查中</span>
+                <span class="actions">
+                  <button class="btn" id="btn-open-logs">打开日志目录</button>
+                  <button class="btn" id="btn-restart" style="display:none">重启</button>
+                  <button class="btn" id="btn-stop" style="display:none">停止</button>
+                  <button class="btn primary" id="btn-start">启动</button>
+                </span>
+              </div>
+            </div>
+            <div class="set-row">
+              <div class="set-lbl"><b>服务端口</b><small>默认 19330</small></div>
+              <div class="set-ctl">
+                <input type="text" id="set-port" inputmode="numeric" style="max-width:140px">
+                <span class="hint">被占用或落入系统保留段（Hyper-V / WSL2 / Docker 常见）时启动自动顺延；端口变化后，已接入的智能体需要重新接入，不影响历史记忆。</span>
+              </div>
+            </div>
+            <div class="result svc-log" id="svc-result"></div>
+          </div>
+        </section>
+
+        <section class="set-group" id="sec-model">
+          <h3>模型</h3>
+          <p>两个模型各自独立连接、各测各的；向量模型留空则沿用大模型</p>
+          <div class="set-two">
+            <div class="card">
+              <div class="card-h">大模型 <span class="pill">摘要 · 记忆提取</span></div>
+              <div class="card-b">
+                <div class="field">
+                  <div class="k">网关地址 <span class="d">OpenAI 兼容接口</span></div>
+                  <input type="text" id="set-gateway" placeholder="https://api.example.com/v1">
+                </div>
+                <div class="field">
+                  <div class="k">API Key <span class="d">仅保存在本机</span></div>
+                  <input type="password" id="set-apikey" autocomplete="new-password" placeholder="粘贴网关的 API Key">
+                </div>
+                <div class="field">
+                  <div class="k">模型名称</div>
+                  <input type="text" id="set-chat" value="deepseek-v4.1-flash">
+                </div>
+                <div class="set-test"><button class="btn" id="btn-test-chat">测试大模型</button></div>
+                <div class="result" id="test-result-chat"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h">向量模型 <span class="pill">语义检索</span></div>
+              <div class="card-b">
+                <div class="field">
+                  <div class="k">网关地址 <span class="d">留空则沿用大模型</span></div>
+                  <input type="text" id="set-emb-gateway" placeholder="留空则沿用大模型的网关地址">
+                </div>
+                <div class="field">
+                  <div class="k">API Key <span class="d">留空则沿用大模型</span></div>
+                  <input type="password" id="set-emb-apikey" autocomplete="new-password" placeholder="留空则沿用大模型的API Key">
+                </div>
+                <div class="set-pair">
+                  <div class="field">
+                    <div class="k">模型名称</div>
+                    <input type="text" id="set-emb" value="text-embedding-3-large">
+                  </div>
+                  <div class="field">
+                    <div class="k">维度</div>
+                    <input type="text" id="set-dim" value="1024">
+                  </div>
+                </div>
+                <div class="set-test"><button class="btn" id="btn-test-emb">测试向量模型</button></div>
+                <div class="result" id="test-result-emb"></div>
+              </div>
+            </div>
+          </div>
+          <div class="hint" style="margin-top:10px">修改模型的网关、Key 或名称后，需重启服务才会生效；更换向量模型或维度时，服务会先停止、旧向量索引改名留档，之后请手动点「启动」，再到「数据」里点「重建索引」（数据越多耗时越长）。</div>
+          <div class="result" id="test-result"></div>
+        </section>
+
+        <section class="set-group">
+          <h3>数据</h3>
+          <p>记忆放在哪、怎么备份</p>
+          <div class="card set-rows">
+            <div class="set-row">
+              <div class="set-lbl"><b>数据目录</b><small>记忆、文档、向量索引</small></div>
+              <div class="set-ctl">
+                <input type="text" id="set-workspace" value="~/.openviking/data">
+                <button class="btn" id="btn-choose-workspace">选择目录…</button>
+              </div>
+            </div>
+            <div class="hint set-note">修改后失焦自动保存：先停止服务，复制现有数据到新目录（旧目录保留作备份）；之后请手动点「启动」，用新目录运行服务。</div>
+            <div class="set-row">
+              <div class="set-lbl"><b>备份与恢复</b><small>备份包不含 API Key</small></div>
+              <div class="set-ctl">
+                <button class="btn" id="btn-export-backup">导出备份</button>
+                <button class="btn" id="btn-import-backup">导入恢复</button>
+                <button class="btn" id="btn-rebuild-index">重建索引</button>
+                <button class="btn" id="btn-cancel-reindex" style="display:none">取消等待</button>
+              </div>
+            </div>
+            <div class="hint set-note">导出和导入会短暂停止服务。导入前，原数据目录会改名保留，不会被删除；备份时的向量模型与当前不同，导入后会自动重建索引。「重建索引」用于检索异常时，按源数据重新生成全部向量（需要服务运行）。</div>
+            <progress class="reindex-bar" id="reindex-bar" style="display:none"></progress>
+            <div class="result" id="data-result"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- 首次使用引导（聚光灯） -->
+  <div class="tour-dim" id="tour-dim"></div>
+  <div class="tour-ring" id="tour-ring"></div>
+  <div class="tour-pop" id="tour-pop" role="dialog" aria-live="polite">
+    <div class="tour-pop-h"><span id="tour-no"></span><span class="tour-dots" id="tour-dots"></span></div>
+    <div class="tour-pop-b"><h4 id="tour-title"></h4><p id="tour-text"></p><div class="tour-todo" id="tour-todo"></div></div>
+    <div class="tour-pop-f">
+      <button class="tour-skip" id="tour-skip">跳过引导</button>
+      <button class="btn" id="tour-prev">上一步</button>
+      <button class="btn primary" id="tour-next">下一步</button>
+    </div>
+  </div>
+  <div class="tour-done" id="tour-done">
+    <div class="ic">✓</div><h2>全部就绪</h2>
+    <p id="tour-done-text"></p>
+    <div class="tip"><b>最后一步：</b>回到你的智能体，<b>新开一个会话</b>，它就会带着 OpenViking 的记忆开工了。已经打开的会话需要重开才生效。</div>
+    <button class="btn primary" id="tour-finish">开始使用</button>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let api = null;
+  let detectedAgents = [];
+  let lastConfigured = false;
+  const EMBEDDING_FIELD_IDS = ['set-emb', 'set-dim'];
+  // 后端拒绝非英文数据目录时的错误文案关键字（server_manager.check_workspace_ascii），用于弹窗提示
+  const WORKSPACE_NON_ASCII_HINT = '非英文字符';
+
+  function getApi() {
+    if (api) return api;
+    if (window.pywebview && window.pywebview.api) { api = window.pywebview.api; }
+    return api;
+  }
+
+  async function ready() {
+    for (let i = 0; i < 50; i++) {
+      if (getApi()) { await init(); return; }
+      await new Promise(r => setTimeout(r, 100));
+    }
+  }
+  window.addEventListener('pywebviewready', () => { api = window.pywebview.api; init(); });
+
+  // 界面里未捕获的脚本错误和未处理的 Promise 拒绝，上报给后端写入异常日志
+  function reportUiError(message, stack) {
+    try {
+      const pending = api && api.report_ui_error ? api.report_ui_error(String(message), String(stack || '')) : null;
+      if (pending && pending.catch) pending.catch(() => {});  // 上报失败不再处理，避免循环上报
+    } catch (e) { /* 同上 */ }
+  }
+  window.addEventListener('error', (ev) => reportUiError(ev.message, ev.error && ev.error.stack));
+  window.addEventListener('unhandledrejection', (ev) => {
+    const reason = ev.reason;
+    reportUiError(reason && reason.message ? reason.message : String(reason), reason && reason.stack);
+  });
+
+  // 按钮 loading：执行 async 期间禁用并显示转圈，结束后恢复
+  async function runWithLoading(btn, fn) {
+    if (!btn || btn.disabled) return;
+    const original = btn.textContent;
+    btn.classList.add('loading');
+    btn.disabled = true;
+    btn.textContent = original;
+    try {
+      return await fn();
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+  }
+
+  const SERVICE_BUTTON_IDS = ['btn-start', 'btn-stop', 'btn-restart'];
+
+  // 迁移、备份、保存设置等操作期间禁用启动/停止/重启，避免与之并发
+  function lockServiceButtons(locked) {
+    SERVICE_BUTTON_IDS.forEach(id => { $(id).disabled = locked; });
+  }
+
+  // 服务启停：被点击的按钮转圈，其余两个服务按钮在执行期间禁用
+  async function runServiceAction(btn, action) {
+    const others = SERVICE_BUTTON_IDS.map($).filter(el => el !== btn);
+    return runWithLoading(btn, async () => {
+      others.forEach(el => { el.disabled = true; });
+      try {
+        return await action();
+      } finally {
+        others.forEach(el => { el.disabled = false; });
+      }
+    });
+  }
+
+  function setLoading(btn, loading, text) {
+    if (!btn) return;
+    if (loading) {
+      if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+      btn.classList.add('loading');
+      btn.disabled = true;
+      if (text) btn.textContent = text;
+    } else {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      if (btn.dataset.origText) { btn.textContent = btn.dataset.origText; delete btn.dataset.origText; }
+    }
+  }
+
+  // ---------- 首次使用引导：聚光灯逐步高亮真实控件 ----------
+  const TOUR_DONE_KEY = 'ov-tour-done';  // localStorage：引导已完成或已跳过
+  const tour = { step: -1, chatOk: false, embeddingOk: false, installed: false };
+  let serviceRunning = false;  // 由 refreshStatus 更新，供引导判断「服务已启动」
+
+  const TOUR_STEPS = [
+    {
+      tab: 'settings', targets: ['#sec-model'],
+      title: '连上【大模型】和【向量模型】',
+      text: '请填写大模型网关地址（OpenAI 兼容接口）与 API Key（向量模型默认沿用大模型），然后两个模型各点一次测试。',
+      isDone: () => tour.chatOk && tour.embeddingOk,
+      todo: () => tour.chatOk && tour.embeddingOk ? '✓ 两个模型都已测试通过'
+        : `请点「测试大模型」「测试向量模型」（大模型 ${tour.chatOk ? '✓' : '待测'} · 向量 ${tour.embeddingOk ? '✓' : '待测'}）`,
+    },
+    {
+      tab: 'agents', targets: ['[data-panel="agents"] .head', '#sec-agents'],
+      title: '接入你用的智能体',
+      text: '本机检测到的客户端已默认勾选，没检测到的灰着。确认后点右上角「一键接入选中智能体」。',
+      isDone: () => tour.installed,
+      onEnter: () => refreshAgents(),  // 首次启动时没加载过客户端列表，进入这一步才检测
+      todo: () => tour.installed ? '✓ 接入完成' : '建议点「一键接入选中智能体」；本机没有可接入的客户端也可以直接点「下一步」，之后随时再接入。',
+    },
+    {
+      tab: 'settings', targets: ['#sec-run'],
+      title: '启动服务',
+      text: '服务只在本机运行，关闭窗口会缩到托盘继续工作。',
+      isDone: () => serviceRunning,
+      todo: () => serviceRunning ? '✓ 服务已启动' : '请点「启动」；启动失败会在下方显示日志，修正后重试。',
+    },
+    { final: true },
+  ];
+
+  function tourMarkDone() {
+    try { localStorage.setItem(TOUR_DONE_KEY, '1'); } catch (err) { /* 存储不可用时下次仍会提示，不影响使用 */ }
+  }
+
+  function shouldAutoStartTour() {
+    try { return !localStorage.getItem(TOUR_DONE_KEY); } catch (err) { return true; }
+  }
+
+  function startTour() {
+    Object.assign(tour, { step: 0, chatOk: false, embeddingOk: false, installed: false });
+    $('setup-banner').style.display = 'none';
+    tourLayout(true);
+  }
+
+  function closeTour() {
+    tour.step = -1;
+    ['tour-dim', 'tour-ring', 'tour-pop', 'tour-done'].forEach(id => { $(id).style.display = 'none'; });
+    tourMarkDone();
+  }
+
+  // 多个目标取外包矩形，方便同时高亮页头按钮和列表卡片
+  function tourTargetRect(selectors) {
+    const rects = selectors.map(s => document.querySelector(s)).filter(Boolean).map(el => el.getBoundingClientRect());
+    if (!rects.length) return null;
+    const left = Math.min(...rects.map(r => r.left)), top = Math.min(...rects.map(r => r.top));
+    const right = Math.max(...rects.map(r => r.right)), bottom = Math.max(...rects.map(r => r.bottom));
+    return { left, top, width: right - left, height: bottom - top };
+  }
+
+  function tourLayout(scrollIntoTarget = false) {
+    if (tour.step < 0) return;
+    const step = TOUR_STEPS[tour.step];
+    ['tour-dim', 'tour-ring', 'tour-pop', 'tour-done'].forEach(id => { $(id).style.display = 'none'; });
+    if (step.final) {
+      const parts = [tour.chatOk && tour.embeddingOk ? '大模型与向量模型连接正常' : '模型尚未测试通过（可在「设置」页测试）'];
+      parts.push(tour.installed ? '智能体已接入' : '智能体暂未接入（可随时到「智能体接入」页接入）');
+      parts.push(serviceRunning ? '服务正在本机运行' : '服务尚未运行');
+      $('tour-done-text').textContent = parts.join('，') + '。';
+      $('tour-dim').style.cssText = 'display:block;clip-path:none';
+      $('tour-done').style.display = 'block';
+      return;
+    }
+    switchTab(step.tab);
+    const first = document.querySelector(step.targets[0]);
+    // 只在换步骤时滚动到目标；用户操作后的重新布局不能再滚动，否则按下和松开鼠标之间页面位移会吞掉点击
+    if (first && scrollIntoTarget) first.scrollIntoView({ block: 'nearest' });
+    const rect = tourTargetRect(step.targets);
+    if (!rect) return;
+    const pad = 8, W = window.innerWidth, H = window.innerHeight;
+    const x = rect.left - pad, y = rect.top - pad, w = rect.width + pad * 2, h = rect.height + pad * 2;
+    $('tour-dim').style.display = 'block';
+    $('tour-dim').style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${x} ${y}h${w}v${h}h${-w}Z")`;
+    Object.assign($('tour-ring').style, { display: 'block', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+
+    const done = step.isDone();
+    $('tour-no').textContent = `第 ${tour.step + 1} 步 / ${TOUR_STEPS.length - 1}`;
+    $('tour-dots').innerHTML = TOUR_STEPS.slice(0, -1).map((_, i) => `<i class="${i <= tour.step ? 'on' : ''}"></i>`).join('');
+    $('tour-title').textContent = step.title;
+    $('tour-text').textContent = step.text;
+    const todo = $('tour-todo');
+    todo.textContent = step.todo();
+    todo.className = 'tour-todo' + (done ? ' ok' : '');
+    $('tour-next').disabled = false;  // 不强制完成当前步骤，随时可以继续；完成状态只用于提示
+    $('tour-prev').style.display = tour.step === 0 ? 'none' : '';
+
+    // 说明气泡：优先放目标下方，放不下放上方，都放不下就固定在右下角
+    const pop = $('tour-pop');
+    pop.style.display = 'block';
+    pop.classList.remove('above', 'floating');
+    const popH = pop.offsetHeight, popW = pop.offsetWidth;
+    let top = y + h + 16;
+    if (top + popH > H - 10) {
+      top = y - popH - 16;
+      pop.classList.add('above');
+      if (top < 10) {
+        top = H - popH - 16;
+        pop.classList.remove('above');
+        pop.classList.add('floating');
+      }
+    }
+    pop.style.top = top + 'px';
+    pop.style.left = Math.min(Math.max(10, x + 20), W - popW - 16) + 'px';
+  }
+
+  // 用户操作（测试、接入、启停）完成后，重新判断当前步骤能否继续
+  function tourRefresh() {
+    if (tour.step >= 0) tourLayout();
+  }
+
+  async function tourGo(delta) {
+    // 离开第 1 步前先保存网关等设置，保证后面启动服务用的是刚测试过的配置
+    if (tour.step === 0 && delta > 0) await autoSaveSettings();
+    tour.step = Math.max(0, Math.min(TOUR_STEPS.length - 1, tour.step + delta));
+    const entered = TOUR_STEPS[tour.step];
+    if (entered.onEnter) {
+      switchTab(entered.tab);
+      await entered.onEnter();
+    }
+    tourLayout(true);
+  }
+
+  function bindTourEvents() {
+    $('tour-next').addEventListener('click', () => tourGo(1));
+    $('tour-prev').addEventListener('click', () => tourGo(-1));
+    $('tour-skip').addEventListener('click', closeTour);
+    $('tour-finish').addEventListener('click', closeTour);
+    $('btn-tour').addEventListener('click', () => { switchTab('settings'); startTour(); });
+    window.addEventListener('resize', tourRefresh);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && tour.step >= 0) closeTour(); });
+    // 改了网关、Key 或模型名，之前的测试结果就不作数了
+    ['set-gateway', 'set-apikey', 'set-chat'].forEach(id => $(id).addEventListener('input', () => { tour.chatOk = false; tour.embeddingOk = false; }));
+    ['set-emb-gateway', 'set-emb-apikey', 'set-emb', 'set-dim'].forEach(id => $(id).addEventListener('input', () => { tour.embeddingOk = false; }));
+  }
+
+  // pywebviewready 事件和 ready() 轮询都会调用 init，只允许执行一次，避免事件被重复绑定（引导会因此多跳一步）
+  let initStarted = false;
+  async function init() {
+    if (initStarted) return;
+    initStarted = true;
+    bindEvents();
+    bindTourEvents();
+    await refreshStatus();
+    const st = await api.get_status();
+    watchUpgrade();  // 放在各页面刷新之前：升级期间刷新可能很慢或失败，横幅不能被耽误
+    if (!st.configured) {
+      // 首次启动：停留在设置页，不自动启动服务，等待用户填写 API Key
+      switchTab('settings');
+      await loadSettings();
+      if (shouldAutoStartTour()) startTour();
+    } else {
+      await refreshOverview();
+      await refreshAgents();
+      await loadSettings();
+    }
+    await refreshStaleBanner();
+  }
+
+  const UPGRADE_POLL_MS = 2000;  // 启动阶段轮询向量维度升级进度的间隔
+
+  // 老安装自动升级向量维度时显示进度横幅；启动流程结束后停止轮询并刷新页面数据
+  async function watchUpgrade() {
+    let upgraded = false;
+    while (true) {
+      let upgrade = {};
+      try { upgrade = (await api.get_status()).upgrade || {}; } catch (err) { /* 单次轮询失败忽略 */ }
+      upgraded = upgraded || !!upgrade.message;
+      $('upgrade-banner').style.display = upgrade.message ? 'block' : 'none';
+      $('upgrade-text').textContent = upgrade.running
+        ? `正在把向量维度升级为 1024 并重建索引，请勿退出：${upgrade.message}`
+        : upgrade.message || '';
+      $('btn-cancel-upgrade').style.display = upgrade.running ? '' : 'none';
+      if (!upgrade.active) break;
+      await new Promise(resolve => setTimeout(resolve, UPGRADE_POLL_MS));
+    }
+    if (upgraded) {
+      await refreshAll();
+    } else {
+      await refreshStatus();  // 启动流程刚把服务进程拉起，刷新出「启动中」状态
+    }
+  }
+
+  const STARTING_HINT = '首次启动较慢，请耐心等待';
+  const STARTING_POLL_MS = 3000;  // 服务启动中复查状态的间隔
+  let startingPollTimer = null;
+
+  // 启动中定时复查，启动结束（就绪或进程退出）后刷新页面数据；不重载设置表单，避免冲掉正在输入的内容
+  function pollWhileStarting() {
+    if (startingPollTimer) return;
+    startingPollTimer = setTimeout(async () => {
+      startingPollTimer = null;
+      let st;
+      try { st = await api.get_status(); } catch (err) { pollWhileStarting(); return; }
+      if (st.starting) { pollWhileStarting(); return; }
+      await refreshStatus();
+      await refreshOverview();
+      await refreshStaleBanner();
+    }, STARTING_POLL_MS);
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.nav button').forEach(b => {
+      b.addEventListener('click', async () => {
+        switchTab(b.dataset.tab);
+        if (b.dataset.tab === 'overview') {
+          await refreshStatus();
+          if (lastConfigured) await refreshOverview();
+        }
+        if (b.dataset.tab === 'agents') await refreshAgents();
+        if (b.dataset.tab === 'changelog') await refreshChangelog();
+      });
+    });
+    $('btn-studio-top').addEventListener('click', () => api && api.open_studio());
+    $('btn-studio-guide').addEventListener('click', () => api && api.open_studio());
+    window.addEventListener('resize', fitOverviewRows);
+    $('btn-test-chat').addEventListener('click', () => testConnection('chat'));
+    $('btn-test-emb').addEventListener('click', () => testConnection('embedding'));
+    $('btn-choose-workspace').addEventListener('click', chooseWorkspace);
+    // 设置项失焦或变更时自动保存
+    ['set-gateway', 'set-apikey', 'set-chat', 'set-emb-gateway', 'set-emb-apikey', 'set-emb', 'set-dim', 'set-workspace', 'set-port'].forEach(id => {
+      const el = $(id);
+      const isEmbeddingField = EMBEDDING_FIELD_IDS.includes(id);
+      // 向量模型与维度要一起改：它们的 change 事件不保存，焦点在两者之间切换时也不保存，
+      // 避免先用旧维度保存一次、再保存一次，触发两次重建索引
+      if (!isEmbeddingField) el.addEventListener('change', () => autoSaveSettings());
+      el.addEventListener('blur', (event) => {
+        const next = event.relatedTarget;
+        if (isEmbeddingField && next && EMBEDDING_FIELD_IDS.includes(next.id)) return;
+        autoSaveSettings();
+      });
+    });
+    $('btn-restart').addEventListener('click', () => performServiceAction('btn-restart', '重启', () => api.restart_server()));
+    $('btn-stop').addEventListener('click', () => performServiceAction('btn-stop', '停止', () => api.stop_server()));
+    $('btn-start').addEventListener('click', () => performServiceAction('btn-start', '启动', () => api.start_server()));
+    $('btn-open-logs').addEventListener('click', () => api && api.open_log_dir());
+    $('btn-log-open').addEventListener('click', () => api && api.open_log_dir());
+    $('btn-log-refresh').addEventListener('click', () => { lastLogText = null; refreshLogs(); });
+    $('btn-log-copy').addEventListener('click', copyLogs);
+    $('log-auto').addEventListener('change', startLogRefresh);
+    document.querySelectorAll('#log-tabs .btn').forEach(btn => btn.addEventListener('click', () => switchLogSource(btn.dataset.source)));
+    $('btn-copy-prompt').addEventListener('click', () => copyAgentPrompt(''));
+    $('btn-export-backup').addEventListener('click', exportBackup);
+    $('btn-import-backup').addEventListener('click', importBackup);
+    $('btn-rebuild-index').addEventListener('click', rebuildIndex);
+    $('btn-cancel-reindex').addEventListener('click', () => api && api.cancel_reindex());
+    $('btn-cancel-upgrade').addEventListener('click', () => api && api.cancel_reindex());
+    document.querySelectorAll('.stale-banner').forEach(el => {
+      el.addEventListener('click', (event) => {
+        if (event.target.closest('[data-goto-agents]')) switchTab('agents');
+      });
+    });
+    $('btn-redetect').addEventListener('click', async () => {
+      const btn = $('btn-redetect');
+      await runWithLoading(btn, () => refreshAgents());
+    });
+    $('btn-install-agents').addEventListener('click', installAgents);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.nav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+    document.querySelectorAll('.panel').forEach(p => p.style.display = p.dataset.panel === tab ? 'flex' : 'none');
+    if (tab === 'overview') fitOverviewRows();
+    if (tab === 'logs') { startLogRefresh(); } else { stopLogRefresh(); }
+  }
+
+  const LOG_REFRESH_INTERVAL_MS = 3000;  // 日志页自动刷新间隔，仅在日志页可见时运行
+  const LOG_ERROR_PATTERN = /\b(ERROR|CRITICAL|FATAL|Traceback|Exception)\b|^异常：/;
+  const LOG_WARN_PATTERN = /\bWARN(ING)?\b/;
+  let logTimer = null;
+  let lastLogText = null;
+  let logSource = 'server';  // 日志页当前来源：server 服务日志 / error 异常日志
+
+  // 错误行标红、警告行标黄，其余原样显示
+  function renderLogHtml(text) {
+    return text.split('\n').map(line => {
+      const safe = escapeHtml(line);
+      if (LOG_ERROR_PATTERN.test(line)) return `<span class="lv-error">${safe}</span>`;
+      if (LOG_WARN_PATTERN.test(line)) return `<span class="lv-warn">${safe}</span>`;
+      return safe;
+    }).join('\n');
+  }
+
+  async function refreshLogs() {
+    if (!api || document.hidden) return;  // 窗口隐藏到托盘时不读日志
+    const view = $('log-view');
+    const isErrorLog = logSource === 'error';
+    let out;
+    try { out = await api.read_logs(logSource); } catch (err) { out = { text: '读取日志失败：' + (err && err.message ? err.message : String(err)) }; }
+    const text = out.text || '';
+    $('log-meta').textContent = out.path
+      ? `${out.path}（${(out.size / 1024).toFixed(0)} KB${out.truncated ? '，仅显示最近部分' : ''}）`
+      : (isErrorLog ? '运行异常日志，遇到问题时把它发给开发者' : '服务运行日志，排查问题时使用');
+    if (text === lastLogText) return;  // 内容没变就不重绘，避免打断用户选中、滚动
+    // 自动刷新时若日志里有选中的文字则暂停重绘，否则选区会被冲掉；手动刷新、切换来源会清空 lastLogText，照常重绘
+    const selection = window.getSelection();
+    const isSelectingLog = !selection.isCollapsed && view.contains(selection.anchorNode);
+    if (lastLogText !== null && isSelectingLog) {
+      $('log-meta').textContent += '，选中文字时暂停刷新';
+      return;
+    }
+    lastLogText = text;
+    const stickToBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 40;
+    const emptyHint = isErrorLog ? '暂无异常记录：程序运行中遇到异常时会自动记录到这里。' : '暂无日志：服务启动后会在这里显示。';
+    view.innerHTML = text ? renderLogHtml(text) : emptyHint;
+    if (stickToBottom) view.scrollTop = view.scrollHeight;
+  }
+
+  function switchLogSource(source) {
+    logSource = source;
+    document.querySelectorAll('#log-tabs .btn').forEach(btn => btn.classList.toggle('active', btn.dataset.source === source));
+    startLogRefresh();
+  }
+
+  function startLogRefresh() {
+    stopLogRefresh();
+    lastLogText = null;
+    refreshLogs().then(() => { $('log-view').scrollTop = $('log-view').scrollHeight; });
+    if ($('log-auto').checked) logTimer = setInterval(refreshLogs, LOG_REFRESH_INTERVAL_MS);
+  }
+
+  function stopLogRefresh() {
+    if (logTimer) { clearInterval(logTimer); logTimer = null; }
+  }
+
+  async function copyLogs() {
+    const copied = await copyText($('log-view').textContent);
+    $('log-meta').textContent = copied ? '已复制到剪贴板' : '复制失败，请选中日志后按 Ctrl+C';
+  }
+
+  // 更新日志页：按版本列出改动，当前安装的版本打标记；内容一律按纯文本写入
+  async function refreshChangelog() {
+    if (!api) return;
+    const list = $('changelog-list');
+    const create = (tag, className, text) => {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text) el.textContent = text;
+      return el;
+    };
+    let out;
+    try { out = await api.get_changelog(); } catch (err) { out = {}; }
+    const releases = out.releases || [];
+    if (!releases.length) {
+      list.textContent = '暂无更新日志。';
+      return;
+    }
+    list.replaceChildren(...releases.map(release => {
+      const card = create('div', 'card');
+      const header = create('div', 'card-h', release.date ? `v${release.version} · ${release.date}` : `v${release.version}`);
+      if (release.version === out.current) header.appendChild(create('span', 'pill ok', '当前版本'));
+      const body = create('div', 'card-b');
+      release.sections.forEach(section => {
+        const items = create('ul');
+        section.items.forEach(item => items.appendChild(create('li', '', item)));
+        body.append(create('h4', '', section.title), items);
+      });
+      card.append(header, body);
+      return card;
+    }));
+  }
+
+  async function refreshAll() {
+    await refreshStatus();
+    await refreshOverview();
+    await loadSettings();
+    await refreshStaleBanner();
+  }
+
+  // 在运行卡片底部显示服务启停日志（带时间戳，高亮）；isError 为 true 时用警示色
+  function showServiceLog(text, isError) {
+    const box = $('svc-result');
+    const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    box.classList.add('show');
+    box.classList.toggle('bad', !!isError);
+    box.textContent = `[${time}] ${text}`;
+  }
+
+  // 启动/重启/停止：点击后立即写入进度日志，结束后写入结果，保证日志与操作同步
+  async function performServiceAction(buttonId, actionName, action) {
+    const startingNote = actionName === '停止' ? '' : `${STARTING_HINT}（可能需要几分钟）。`;
+    showServiceLog(`正在${actionName}服务，请稍候…${startingNote}`);
+    let res;
+    try {
+      res = await runServiceAction($(buttonId), action);
+    } catch (err) {
+      showServiceLog(`${actionName}服务失败：${err && err.message ? err.message : String(err)}`, true);
+      await refreshAll();
+      return;
+    }
+    await afterServiceAction(actionName, res);
+  }
+
+  // 启停结束后：展示结果日志（失败附最近日志、端口被顺延则提示），并刷新状态与「需重新接入」横幅
+  async function afterServiceAction(actionName, res) {
+    if (res && res.busy) {
+      showServiceLog(res.message || '另一项操作正在进行，请稍后再试', true);
+    } else if (res && res.ok === false) {
+      showServiceLog((res.message || `服务${actionName}失败`) + (res.log_tail ? '\n\n最近日志：\n' + res.log_tail : ''), true);
+    } else if (res && res.port_change) {
+      showServiceLog(`服务已${actionName}。端口 ${res.port_change.old} 不可用（被占用或被系统保留），已自动改用 ${res.port_change.new}。`);
+    } else {
+      showServiceLog(actionName === '停止' ? '服务已停止。' : `服务已${actionName}。`);
+    }
+    await refreshAll();
+  }
+
+  // 已接入但仍指向旧服务地址的智能体：提醒重新接入
+  async function refreshStaleBanner() {
+    if (!api) return;
+    let stale = [];
+    try { stale = await api.get_stale_agents(); } catch (err) { stale = []; }
+    document.querySelectorAll('.stale-banner').forEach(el => {
+      if (!stale.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+      const lines = stale.map(s => `${escapeHtml(s.name)}（当前指向 ${escapeHtml(s.found)}）`).join('<br>');
+      el.innerHTML = `<b>服务地址已变化，需要重新接入智能体：</b><br>${lines}<br>请到「智能体接入」页点击「一键接入选中智能体」。这不影响历史记忆，也不影响各智能体的其他功能。<br><button class="btn" data-goto-agents="1">前往重新接入</button>`;
+      el.style.display = 'block';
+    });
+  }
+
+  async function refreshStatus() {
+    if (!api) return;
+    const st = await api.get_status();
+    const ok = st.running;
+    lastConfigured = !!st.configured;
+    if (st.version) $('app-version').textContent = 'v' + st.version;  // 反馈问题时靠它确认用的是哪个版本
+    serviceRunning = ok;
+    $('foot-dot').classList.toggle('on', ok);
+    const starting = !!st.starting;
+    let stateLabel = '未运行';
+    if (ok) stateLabel = '运行中';
+    else if (starting) stateLabel = '启动中';
+    $('foot-text').textContent = ok ? `服务运行中 · ${st.host}:${st.port}` : `服务${stateLabel}`;
+    $('foot-extra').textContent = st.bot_running ? 'VikingBot 运行中' : '';
+    $('svc-pill').textContent = stateLabel;
+    $('svc-pill').classList.toggle('ok', ok);
+    $('svc-text').textContent = ok ? `VikingBot ${st.bot_running ? '已启用' : '未启用'} · 端口 ${st.port}` : '';
+    if (starting) {
+      $('foot-extra').textContent = STARTING_HINT;
+      $('svc-text').textContent = STARTING_HINT;
+      pollWhileStarting();
+    }
+    $('set-addr').textContent = `${st.host}:${st.port}`;
+    $('ov-status').textContent = stateLabel;
+    // 按服务状态切换按钮：未运行只给「启动」，运行中给「重启」和「停止」
+    $('btn-start').style.display = ok ? 'none' : '';
+    $('btn-stop').style.display = ok ? '' : 'none';
+    $('btn-restart').style.display = ok ? '' : 'none';
+    // 未配置时显示提示横幅
+    const banner = $('setup-banner');
+    // 引导进行时由引导负责提示；横幅在保存后消失会让页面上移，吞掉用户正要点的「测试」按钮
+    if (banner) banner.style.display = st.configured || tour.step >= 0 ? 'none' : '';
+    tourRefresh();
+  }
+
+  async function refreshOverview() {
+    if (!api) return;
+    const ov = await api.get_overview();
+    $('ov-memory').textContent = ov.memory_count ?? '—';  // 取数失败显示“—”，避免误以为记忆丢了
+    $('ov-agents').textContent = (ov.agents || []).length;
+    $('nav-agents').textContent = (ov.agents || []).length;
+    $('ov-workspace').textContent = ov.settings && ov.settings.workspace ? '已设置' : '-';
+    const list = await api.list_memories(20);
+    const rows = list && list.length
+      ? list.map(m => `<tr><td>${escapeHtml(m.name || '')}</td><td>${escapeHtml((m.abstract || '').slice(0, 80))}</td><td>${escapeHtml(m.modTime || '')}</td></tr>`).join('')
+      : '<tr><td colspan="3" style="color:var(--ink-3)">暂无记忆</td></tr>';
+    $('ov-recent').innerHTML = rows;
+    fitOverviewRows();
+  }
+
+  const OVERVIEW_MIN_ROWS = 3;  // 窗口再矮也至少保留的记忆行数
+  // 概览页记忆列表只显示放得下的行数，让整页刚好不出现滚动条、底部提示完整可见
+  function fitOverviewRows() {
+    const panel = document.querySelector('[data-panel="overview"]');
+    const body = panel && panel.querySelector('.body');
+    if (!body || panel.style.display === 'none') return;
+    const rows = Array.from($('ov-recent').querySelectorAll('tr'));
+    rows.forEach(row => { row.style.display = ''; });
+    let visible = rows.length;
+    while (visible > OVERVIEW_MIN_ROWS && body.scrollHeight > body.clientHeight + 1) {
+      visible -= 1;
+      rows[visible].style.display = 'none';
+    }
+  }
+
+  // 智能体接入状态：none 未接入；full 完整集成（Hook/技能/MCP）；mcp 仅登记了 MCP
+  const CONNECTION_LABEL = { none: '未接入', full: '已接入（完整集成）', mcp: '已接入（仅MCP）' };
+  const CONNECTION_PILL_CLASS = { none: '', full: 'on', mcp: 'ok' };
+
+  async function refreshAgents() {
+    if (!api) return;
+    detectedAgents = await api.detect_agents();
+    const box = $('agent-list');
+    const detectedCount = detectedAgents.filter(a => a.detected).length;
+    $('agent-list-title').textContent = `OpenViking 支持的客户端（本机检测到 ${detectedCount} / 共 ${detectedAgents.length}）`;
+    // 已检测到的排前面；未检测到的置灰且不可勾选
+    const ordered = [...detectedAgents].sort((a, b) => Number(b.detected) - Number(a.detected));
+    box.innerHTML = ordered.map(a => {
+      let metaText = '本机未检测到，无法勾选';
+      if (a.detected) metaText = '本机已检测到' + (a.via ? '：' + a.via : '');
+      return `
+      <div class="agent-row${a.detected ? '' : ' disabled'}">
+        <span class="chk ${a.detected ? 'on' : 'disabled'}" data-harness="${escapeHtml(a.harness || '')}" aria-disabled="${a.detected ? 'false' : 'true'}"></span>
+        <div class="agent-text">
+          <div class="aname">${escapeHtml(a.name)}</div>
+          <div class="meta" title="${escapeHtml(metaText)}">${escapeHtml(metaText)}</div>
+        </div>
+        <span class="mode pill ${CONNECTION_PILL_CLASS[a.connection] || ''}">${escapeHtml(CONNECTION_LABEL[a.connection] || CONNECTION_LABEL.none)}</span>
+        <button class="btn small copy-prompt" data-harness="${escapeHtml(a.harness || '')}" title="复制接入提示词，粘贴给 ${escapeHtml(a.name)} 让它自己完成接入">复制提示词</button>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('.chk:not(.disabled)').forEach(el => {
+      el.addEventListener('click', () => el.classList.toggle('on'));
+    });
+    box.querySelectorAll('.copy-prompt').forEach(btn => {
+      btn.addEventListener('click', () => copyAgentPrompt(btn.dataset.harness));
+    });
+    await refreshStaleBanner();
+  }
+
+  // 复制文本到剪贴板；webview 里 navigator.clipboard 可能不可用或一直不返回，超时后退回到临时文本框 + execCommand
+  const COPY_TIMEOUT_MS = 1500;
+  async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      const timeout = new Promise(resolve => setTimeout(() => resolve(false), COPY_TIMEOUT_MS));
+      const written = navigator.clipboard.writeText(text).then(() => true, () => false);
+      if (await Promise.race([written, timeout])) return true;
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(area);
+    area.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+    area.remove();
+    return copied;
+  }
+
+  // 复制「让智能体自行接入」的提示词；harness 为空时是通用版本。内容同时展示在结果框，复制失败时可手动选取
+  async function copyAgentPrompt(harness) {
+    if (!api) return;
+    const res = $('install-result');
+    res.classList.add('show', 'prompt-preview');
+    res.classList.remove('bad', 'ok');
+    let out;
+    try { out = await api.get_agent_prompt(harness || ''); } catch (err) {
+      res.textContent = '生成提示词失败：' + (err && err.message ? err.message : String(err));
+      return;
+    }
+    res.textContent = `正在复制「${out.name}」的接入提示词…\n\n${out.prompt}`;  // 先展示内容，剪贴板不可用时也能手动选取
+    const copied = await copyText(out.prompt);
+    const head = copied
+      ? `已复制「${out.name}」的接入提示词。请粘贴到该智能体的对话里，让它自己完成接入；完成后新开会话验证。`
+      : `自动复制失败，请手动选中下方内容复制，粘贴给「${out.name}」：`;
+    res.textContent = `${head}\n\n${out.prompt}`;
+    res.scrollTop = 0;
+  }
+
+  async function installAgents() {
+    if (!api) return;
+    const harnesses = [];
+    document.querySelectorAll('#agent-list .agent-row').forEach(row => {
+      const chk = row.querySelector('.chk');
+      if (!chk || !chk.classList.contains('on')) return;
+      harnesses.push(chk.dataset.harness);
+    });
+    if (!harnesses.length) { alert('请先勾选要接入的智能体'); return; }
+    const btn = $('btn-install-agents');
+    const res = $('install-result');
+    res.classList.add('show');
+    res.classList.remove('prompt-preview');
+    res.textContent = '正在接入，请稍候…';
+    await runWithLoading(btn, async () => {
+      try {
+        const out = await api.install_agents({ harnesses });
+        res.textContent = (out.output || out.message || (out.ok ? '完成' : '失败'));
+        if (out.ok) { tour.installed = true; tourRefresh(); }
+        await refreshStaleBanner();
+      } catch (err) {
+        res.textContent = '接入失败：' + (err && err.message ? err.message : String(err));
+      }
+    });
+  }
+
+  async function loadSettings() {
+    if (!api) return;
+    const st = await api.get_status();
+    const s = st.settings;
+    $('set-gateway').value = s.gateway || '';
+    $('set-emb-gateway').value = s.embedding_gateway || '';
+    $('set-emb').value = s.embedding_model || '';
+    $('set-chat').value = s.chat_model || '';
+    $('set-dim').value = s.embedding_dimension || 1024;
+    $('set-workspace').value = s.workspace || '';
+    $('set-port').value = s.port || '';
+    $('set-apikey').placeholder = s.api_key_set ? '已配置（留空则不修改）' : '粘贴网关的 API Key';
+    $('set-emb-apikey').placeholder = s.embedding_api_key_set ? '已单独配置（留空则不修改）' : '留空则沿用大模型的API Key';
+    lastSavedSnapshot = currentSettingsSnapshot();
+    lastSavedWorkspace = (s.workspace || '').trim();
+    lastSavedEmbedding = embeddingSignatureOfForm();
+  }
+
+  // 失焦自动保存：仅当表单相对上次加载有变化时保存，避免无意义的写入与提示
+  let lastSavedSnapshot = '';
+  let lastSavedWorkspace = '';
+  let lastSavedEmbedding = '';
+  function embeddingSignatureOfForm() {
+    return `${$('set-emb').value.trim()}|${$('set-dim').value.trim()}`;
+  }
+  function currentSettingsSnapshot() {
+    return JSON.stringify([
+      $('set-gateway').value.trim(), $('set-apikey').value.trim(),
+      $('set-emb-gateway').value.trim(), $('set-emb-apikey').value.trim(),
+      $('set-emb').value.trim(), $('set-chat').value.trim(),
+      $('set-dim').value.trim(), $('set-workspace').value.trim(),
+      $('set-port').value.trim(),
+    ]);
+  }
+
+  function showResult(text) {
+    const res = $('test-result');
+    res.classList.add('show');
+    res.textContent = text;
+  }
+
+  // 长耗时操作期间每秒读取后端进度文字，显示到 showText 指定的位置
+  async function withProgress(showText, fn) {
+    const timer = setInterval(async () => {
+      try {
+        const text = await api.get_progress();
+        if (text) showText(text);
+        renderReindexBar(await api.get_reindex_counts());
+      } catch (err) { /* 轮询失败忽略，等待主调用结果 */ }
+    }, 1000);
+    try {
+      return await fn();
+    } finally {
+      clearInterval(timer);
+      renderReindexBar(null);
+    }
+  }
+
+  // 重建索引进度条；没在重建或总数未知时隐藏
+  function renderReindexBar(counts) {
+    const bar = $('reindex-bar');
+    const hasTotal = !!(counts && counts.total);
+    bar.style.display = hasTotal ? 'block' : 'none';
+    if (hasTotal) {
+      bar.max = counts.total;
+      bar.value = counts.done;
+    }
+  }
+
+  let settingsSaving = false;
+  async function autoSaveSettings() {
+    if (!api || settingsSaving) return;
+    if (currentSettingsSnapshot() === lastSavedSnapshot) return;
+    const gateway = $('set-gateway').value.trim();
+    const key = $('set-apikey').value.trim();
+    if (!gateway || (!lastConfigured && !key)) {
+      // 首次配置未填完整时不保存，保持原状态
+      return;
+    }
+    const embeddingChanged = embeddingSignatureOfForm() !== lastSavedEmbedding;
+    if (embeddingChanged && !confirm(`更换向量模型/维度为「${$('set-emb').value.trim()} / ${$('set-dim').value.trim()}」需要重建向量索引：\n服务会先停止，旧索引改名留档；之后请手动点「启动」，再点「重建索引」，数据越多耗时越长。\n\n确定更换吗？`)) {
+      await loadSettings();
+      return;
+    }
+    const payload = {
+      gateway,
+      embedding_gateway: $('set-emb-gateway').value.trim(),
+      embedding_model: $('set-emb').value.trim(),
+      chat_model: $('set-chat').value.trim(),
+      embedding_dimension: parseInt($('set-dim').value || '1024', 10),
+      workspace: $('set-workspace').value.trim(),
+      port: $('set-port').value.trim(),
+    };
+    if (key) payload.api_key = key;
+    const embeddingKey = $('set-emb-apikey').value.trim();
+    if (embeddingKey) payload.embedding_api_key = embeddingKey;
+    const workspaceChanged = payload.workspace !== lastSavedWorkspace;
+    let resubmitAfterSync = false;
+    const btn = $('btn-choose-workspace');
+    settingsSaving = true;
+    lockServiceButtons(true);
+    if (workspaceChanged) setLoading(btn, true, '正在迁移…');
+    try {
+      showResult(embeddingChanged ? '正在停止服务并留档旧向量索引，请稍候…'
+        : workspaceChanged ? '正在停止服务并迁移数据，请稍候…' : '正在保存，请稍候…');
+      const saved = await withProgress(showResult, () => api.save_settings(payload));
+      if (saved && saved.error) {
+        showResult('保存失败：' + saved.error);
+        if (saved.error.includes(WORKSPACE_NON_ASCII_HINT)) { alert(saved.error); }
+        // 实测维度与填写不一致：询问是否一键同步为实测维度，同意后保存结束再重新提交
+        if (saved.actual_dimension && confirm(`${saved.error}\n\n是否把向量维度同步为实测的 ${saved.actual_dimension} 并重新保存？`)) {
+          $('set-dim').value = saved.actual_dimension;
+          resubmitAfterSync = true;
+          return;
+        }
+        await loadSettings();
+        return;
+      }
+      const lines = [];
+      const migration = saved && saved.migration;
+      if (migration && migration.message) {
+        lines.push(migration.message + '。请点击「启动」，用新目录运行服务。');
+      }
+      if (saved && saved.reindex) {
+        lines.push(saved.reindex.message || '旧向量索引已留档。');
+      }
+      if (saved && saved.port_change) {
+        lines.push(`服务端口已改为 ${saved.port_change.new}（原 ${saved.port_change.old}）。`);
+      }
+      if (saved && saved.needs_restart) {
+        lines.push('设置已保存。模型的网关地址、API Key 或模型名已变更，需点击上方「重启」后才会生效。');
+      }
+      showResult(lines.length ? lines.join('\n') : '设置已保存。');
+      if (saved && saved.stopped) showServiceLog('因设置变更，服务已停止。请手动点击「启动」。');
+      await loadSettings();
+      await refreshStatus();
+      await refreshStaleBanner();
+    } catch (err) {
+      showResult('保存失败：' + (err && err.message ? err.message : String(err)));
+    } finally {
+      if (workspaceChanged) setLoading(btn, false);
+      settingsSaving = false;
+      lockServiceButtons(false);
+    }
+    if (resubmitAfterSync) await autoSaveSettings();
+  }
+
+  async function chooseWorkspace() {
+    if (!api) return;
+    const btn = $('btn-choose-workspace');
+    await runWithLoading(btn, async () => {
+      try {
+        // 打开系统目录选择框期间，忽略输入框失焦触发的自动保存
+        settingsSaving = true;
+        let out;
+        try {
+          out = await api.choose_directory($('set-workspace').value.trim());
+        } finally {
+          settingsSaving = false;
+        }
+        if (out && out.rejected) {
+          alert(out.rejected);
+        } else if (out && out.ok && out.path) {
+          $('set-workspace').value = out.path;
+          await autoSaveSettings();
+        } else if (out && !out.ok && out.message) {
+          showResult('选择目录失败：' + out.message);
+        }
+      } catch (err) {
+        showResult('选择目录失败：' + (err && err.message ? err.message : String(err)));
+      }
+    });
+  }
+
+  // 单独测试一个模型：target 为 'chat'（大模型）或 'embedding'（向量模型），结果显示在各自卡片里
+  async function testConnection(target) {
+    if (!api) return;
+    const isChat = target === 'chat';
+    const payload = {
+      target,
+      gateway: $('set-gateway').value.trim(),
+      api_key: $('set-apikey').value.trim(),
+      embedding_gateway: $('set-emb-gateway').value.trim(),
+      embedding_api_key: $('set-emb-apikey').value.trim(),
+      embedding_model: $('set-emb').value.trim(),
+      embedding_dimension: parseInt($('set-dim').value || '0', 10),
+      chat_model: $('set-chat').value.trim(),
+    };
+    if (!payload.gateway || (!payload.api_key && !lastConfigured)) {
+      alert(isChat ? '请填写大模型的网关地址和 API Key' : '向量模型留空时沿用大模型，请先填写大模型的网关地址和 API Key');
+      return;
+    }
+    const btn = $(isChat ? 'btn-test-chat' : 'btn-test-emb');
+    const res = $(isChat ? 'test-result-chat' : 'test-result-emb');
+    res.className = 'result show';
+    res.textContent = '连接测试中…';
+    await runWithLoading(btn, async () => {
+      try {
+        const out = await api.test_connection(payload);
+        const item = out[isChat ? 'chat' : 'embedding'] || { ok: false, message: out.message || '连接测试失败' };
+        res.className = 'result show ' + (item.ok ? 'ok' : 'bad');
+        res.textContent = (item.ok ? '✓ ' : '✗ ') + item.message;
+        const formDimension = parseInt($('set-dim').value || '0', 10);
+        // 可缩短维度的模型实测值大于填写值时，由服务端截断使用
+        if (!isChat && item.ok && item.dimension > formDimension && item.dimension_ok) {
+          res.textContent = `✓ 连接成功（模型返回 ${item.dimension} 维，将缩短为 ${formDimension} 维使用）`;
+        }
+        if (!isChat && item.ok && item.dimension && item.dimension !== formDimension && !item.dimension_ok) {
+          res.className = 'result show bad';
+          res.textContent = `✗ 实测返回 ${item.dimension} 维，与填写的向量维度 ${formDimension} 不一致，保存会被拒绝。`;
+          if (confirm(`实测返回 ${item.dimension} 维，与填写的向量维度 ${formDimension} 不一致。\n\n是否把向量维度同步为 ${item.dimension}？`)) {
+            $('set-dim').value = item.dimension;
+            res.className = 'result show ok';
+            res.textContent = `✓ 已同步向量维度为 ${item.dimension}（连接成功）`;
+            await autoSaveSettings();
+          }
+        }
+        if (isChat) { tour.chatOk = !!item.ok; } else { tour.embeddingOk = !!item.ok; }
+        tourRefresh();
+      } catch (err) {
+        res.className = 'result show bad';
+        res.textContent = '✗ 连接测试失败：' + (err && err.message ? err.message : err);
+      }
+    });
+  }
+
+  function showDataResult(text) {
+    const res = $('data-result');
+    res.classList.add('show');
+    res.textContent = text;
+  }
+
+  // 导出、导入、重建索引共用：按钮转圈 + 实时进度 + 结束后刷新状态
+  async function runDataAction(btn, startText, action) {
+    if (settingsSaving) return;
+    settingsSaving = true;  // 期间屏蔽输入框失焦触发的自动保存
+    lockServiceButtons(true);
+    showDataResult(startText);
+    try {
+      await runWithLoading(btn, async () => {
+        const out = await withProgress(showDataResult, action);
+        showDataResult(out);
+      });
+    } catch (err) {
+      showDataResult('操作失败：' + (err && err.message ? err.message : String(err)));
+    } finally {
+      settingsSaving = false;
+      lockServiceButtons(false);
+      await refreshStatus();
+      await refreshStaleBanner();
+    }
+  }
+
+  function describeReindex(reindex) {
+    return reindex ? '\n' + (reindex.message || (reindex.ok ? '向量索引已重建。' : '重建索引失败')) : '';
+  }
+
+  async function exportBackup() {
+    if (!api) return;
+    await runDataAction($('btn-export-backup'), '正在导出备份，请稍候…', async () => {
+      const out = await api.export_backup();
+      if (out.cancelled) return '已取消。';
+      if (!out.ok) return '导出失败：' + (out.message || '未知错误');
+      return `导出完成：${out.path}\n共 ${out.files} 个文件，${(out.size / 1048576).toFixed(1)} MB。`;
+    });
+  }
+
+  async function importBackup() {
+    if (!api) return;
+    if (!confirm('导入会用备份替换当前全部记忆数据。\n当前数据目录会先改名保留，不会被删除。\n导入期间服务会短暂停止。\n\n继续吗？')) return;
+    await runDataAction($('btn-import-backup'), '请选择要导入的备份文件…', async () => {
+      const out = await api.import_backup();
+      if (out.cancelled) return '已取消。';
+      if (!out.ok) return '导入失败：' + (out.message || '未知错误');
+      const kept = out.previous ? `\n原数据已保留在：${out.previous}` : '';
+      const restart = out.restarted === false ? '\n服务未能自动启动，请到上方点击「启动」。' : '';
+      return `导入完成，共恢复 ${out.files} 个文件。${kept}${restart}${describeReindex(out.reindex)}`;
+    });
+  }
+
+  async function rebuildIndex() {
+    if (!api) return;
+    if (!confirm('将按源数据重新生成全部向量索引，数据越多耗时越长，期间检索结果可能不完整。\n\n继续吗？')) return;
+    await runDataAction($('btn-rebuild-index'), '正在重建索引，请稍候…', async () => {
+      $('btn-cancel-reindex').style.display = '';
+      try {
+        const out = await api.rebuild_index();
+        return out.message || (out.ok ? '向量索引已重建。' : '重建索引失败');
+      } finally {
+        $('btn-cancel-reindex').style.display = 'none';
+      }
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  ready();
+</script>
+</body>
+</html>
