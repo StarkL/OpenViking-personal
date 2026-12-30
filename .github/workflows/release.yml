@@ -1,0 +1,130 @@
+name: Build & Release Windows Installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      openviking_version:
+        description: "上游 OpenViking 版本（PyPI 与源码 tag）"
+        required: false
+        default: "0.6.0"
+      publish_release:
+        description: "是否自动创建/更新 GitHub Release"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+      OPENVIKING_VERSION: ${{ github.event.inputs.openviking_version || '0.6.0' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install standalone Python 3.12
+        shell: pwsh
+        run: |
+          uv python install 3.12 --install-dir build/uv-python
+          $pyExe = Get-ChildItem -Path build/uv-python -Recurse -Filter python.exe | Select-Object -First 1
+          if (-not $pyExe) { throw "未找到 uv 安装的便携 python.exe" }
+          $pyDir = $pyExe.Directory.FullName
+          Write-Host "Standalone Python dir: $pyDir"
+          "STANDALONE_PYTHON_DIR=$pyDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          & "$env:STANDALONE_PYTHON_DIR\python.exe" -m unittest discover -s tests -v
+
+      - name: Clone upstream OpenViking (for installer & offline plugins)
+        shell: pwsh
+        run: |
+          $tag = "v$env:OPENVIKING_VERSION"
+          git clone --depth 1 --branch $tag https://github.com/volcengine/OpenViking.git build/upstream-openviking
+
+      - name: Assemble portable runtime
+        shell: pwsh
+        run: |
+          & "$env:STANDALONE_PYTHON_DIR\python.exe" -s -B scripts/assemble_runtime.py `
+            --python-dir "$env:STANDALONE_PYTHON_DIR" `
+            --upstream-repo "build/upstream-openviking" `
+            --openviking-version "$env:OPENVIKING_VERSION"
+
+      - name: Build Windows installer (.exe)
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts/build.ps1
+
+      - name: Compute SHA256 checksum
+        shell: pwsh
+        run: |
+          $version = (Get-Content app/VERSION -Raw).Trim()
+          $exe = Get-Item "dist/OpenViking-personal-setup-$version.exe"
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($exe.Name)" | Out-File -FilePath "dist/SHA256SUMS.txt" -Encoding ascii
+          Write-Host "APP_VERSION=$version"
+          Write-Host "EXE_PATH=$($exe.FullName)"
+          Write-Host "SHA256=$hash"
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "EXE_PATH=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenViking-personal-setup-${{ env.APP_VERSION }}
+          path: |
+            dist/OpenViking-personal-setup-*.exe
+            dist/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:APP_VERSION
+          $tag = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME } else { "v$version" }
+
+          # 从 app/更新日志.md 提取当前版本变更说明作为 Release Notes
+          $changelog = Get-Content app/更新日志.md -Raw -Encoding utf8
+          $pattern = "(?ms)^## $([regex]::Escape($version))（.*?)(?=^## |\z)"
+          $notes = if ($changelog -match $pattern) { $Matches[1].Trim() } else { "OpenViking 个人版 v$version" }
+          $sha = (Get-Content dist/SHA256SUMS.txt -Raw).Trim()
+          $body = @"
+          $notes
+
+          ---
+          **校验值（SHA-256）**：
+          ``````text
+          $sha
+          ``````
+          "@
+          $notesFile = "build/release-notes.md"
+          $body | Out-File -FilePath $notesFile -Encoding utf8
+
+          $exists = $false
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+
+          if ($exists) {
+            gh release upload $tag "$env:EXE_PATH" "dist/SHA256SUMS.txt" --clobber
+            gh release edit $tag --title "OpenViking 个人版 $tag" --notes-file $notesFile
+          } else {
+            gh release create $tag "$env:EXE_PATH" "dist/SHA256SUMS.txt" `
+              --title "OpenViking 个人版 $tag" `
+              --notes-file $notesFile `
+              --target main
+          }
