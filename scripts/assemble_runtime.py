@@ -43,8 +43,22 @@ TRIMMED_PREFIXES = (
     "volcengine-python-sdk",
     "volcengine-ark-runtime",
     "volcenginesdk-",
+    "volcenginesdkcore",
     "kubernetes",
     "twisted",
+)
+
+# 便携 Python 中桌面壳与服务均不使用的标准库/开发目录
+PRUNE_PYTHON_SUBDIRS = (
+    "include",
+    "libs",
+    "tcl",
+    "Lib/test",
+    "Lib/idlelib",
+    "Lib/tkinter",
+    "Lib/turtledemo",
+    "Lib/ensurepip",
+    "Lib/pydoc_data",
 )
 
 NODE_INDEX_URL = "https://nodejs.org/dist/index.json"
@@ -154,6 +168,30 @@ def trim_packages(python: Path, env: dict[str, str]) -> None:
         run([str(python), "-s", "-m", "pip", "uninstall", "-y", *to_remove], env=env)
 
 
+def prune_python_runtime(python_dir: Path) -> None:
+    """清理便携 Python 中运行时用不到的测试集、开发头文件、调试符号与字节码缓存。"""
+    removed_dirs = 0
+    for rel in PRUNE_PYTHON_SUBDIRS:
+        target = python_dir / rel
+        if target.is_dir():
+            shutil.rmtree(target, ignore_errors=True)
+            removed_dirs += 1
+
+    pycache_count = 0
+    for cache_dir in list(python_dir.rglob("__pycache__")):
+        if cache_dir.is_dir():
+            shutil.rmtree(cache_dir, ignore_errors=True)
+            pycache_count += 1
+
+    pdb_count = 0
+    for pdb in python_dir.rglob("*.pdb"):
+        if pdb.is_file():
+            pdb.unlink(missing_ok=True)
+            pdb_count += 1
+
+    print(f"      瘦身清理：移除 {removed_dirs} 个开发/测试目录、{pycache_count} 个 __pycache__、{pdb_count} 个 .pdb")
+
+
 def build_bin_launchers(runtime: Path) -> None:
     print("[4/5] 生成 runtime\\bin 启动壳 ...")
     bin_dir = runtime / "bin"
@@ -211,7 +249,8 @@ def main() -> None:
     print(f"[2/5] 安装 openviking[bot]=={args.openviking_version} 与桌面依赖 ...")
     run([str(python), "-s", "-m", "pip", "install", "--upgrade", "pip"], env=env)
     run([
-        str(python), "-s", "-m", "pip", "install", "--no-warn-script-location",
+        str(python), "-s", "-m", "pip", "install",
+        "--no-warn-script-location", "--no-compile",
         f"openviking[bot]=={args.openviking_version}",
         *DESKTOP_PACKAGES,
     ], env=env)
@@ -221,6 +260,8 @@ def main() -> None:
     scripts_dir = python_dst / "Scripts"
     if scripts_dir.exists():
         shutil.rmtree(scripts_dir)
+
+    prune_python_runtime(python_dst)
 
     install_node(runtime)
     build_bin_launchers(runtime)

@@ -26,7 +26,10 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
 OutputBaseFilename=OpenViking-personal-setup-{#AppVersion}
-Compression=lzma2/fast
+#ifndef CompressionLevel
+  #define CompressionLevel "lzma2/fast"
+#endif
+Compression={#CompressionLevel}
 SolidCompression=yes
 WizardStyle=modern
 DisableDirPage=no

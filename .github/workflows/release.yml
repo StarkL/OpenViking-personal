@@ -67,7 +67,7 @@ jobs:
       - name: Build Windows installer (.exe)
         shell: pwsh
         run: |
-          powershell -ExecutionPolicy Bypass -File scripts/build.ps1
+          powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Compression lzma2/max
 
       - name: Compute SHA256 checksum
         shell: pwsh

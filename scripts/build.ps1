@@ -2,7 +2,8 @@
 # 用法：powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 # 前置：已准备 build\runtime（便携 Python + Node + 离线依赖 + installer 引擎 + marketplace.zip）
 param(
-    [string]$InnoCompiler = ""
+    [string]$InnoCompiler = "",
+    [string]$Compression = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -34,6 +35,7 @@ if (-not $InnoCompiler) { throw "未找到 Inno Setup 6（ISCC.exe）" }
 
 Write-Host "[1/4] 校验便携运行时（补丁 + 隔离模式导入冒烟测试）..."
 $env:PYTHONUTF8 = "1"
+$env:PYTHONDONTWRITEBYTECODE = "1"
 & (Join-Path $runtime "python\python.exe") -s (Join-Path $root "scripts\prepare_runtime.py") --runtime $runtime --remove-orphans
 if ($LASTEXITCODE -ne 0) { throw "运行时校验失败，已中断打包（见上方报错）" }
 # 刷新依赖版本清单（docs 下）；只是记录，失败不阻断打包
@@ -68,7 +70,10 @@ Write-Host "[4/4] Inno Setup 生成安装包..."
 # 运行时指纹写进安装包：升级时运行时没变就跳过。须在所有改动运行时的步骤之后计算
 & (Join-Path $runtime "python\python.exe") -s -B (Join-Path $root "scripts\runtime_fingerprint.py") --runtime $runtime --output (Join-Path $dist "runtime-id.txt")
 if ($LASTEXITCODE -ne 0) { throw "运行时指纹计算失败" }
-& $InnoCompiler (Join-Path $root "packaging\openviking-personal.iss")
+$isccArgs = @()
+if ($Compression) { $isccArgs += "/DCompressionLevel=$Compression" }
+$isccArgs += (Join-Path $root "packaging\openviking-personal.iss")
+& $InnoCompiler @isccArgs
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup 编译失败" }
 
 # 留一份本版本的程序快照，下个版本写更新日志时和它对比（工程没有提交历史）
