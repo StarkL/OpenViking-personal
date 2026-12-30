@@ -102,18 +102,19 @@ jobs:
 
           # 从 app/更新日志.md 提取当前版本变更说明作为 Release Notes
           $changelog = Get-Content app/更新日志.md -Raw -Encoding utf8
-          $pattern = "(?ms)^## $([regex]::Escape($version))（.*?)(?=^## |\z)"
+          $pattern = "(?ms)^(## $([regex]::Escape($version))（.*?)(?=^## |\z)"
           $notes = if ($changelog -match $pattern) { $Matches[1].Trim() } else { "OpenViking 个人版 v$version" }
           $sha = (Get-Content dist/SHA256SUMS.txt -Raw).Trim()
-          $body = @"
-          $notes
-
-          ---
-          **校验值（SHA-256）**：
-          ``````text
-          $sha
-          ``````
-          "@
+          $fence = '```'
+          $body = @(
+            $notes,
+            "",
+            "---",
+            "**校验值（SHA-256）**：",
+            "${fence}text",
+            $sha,
+            $fence
+          ) -join "`n"
           $notesFile = "build/release-notes.md"
           $body | Out-File -FilePath $notesFile -Encoding utf8
 
