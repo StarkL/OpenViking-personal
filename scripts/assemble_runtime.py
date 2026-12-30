@@ -201,6 +201,11 @@ def main() -> None:
     if not python.is_file():
         raise SystemExit(f"无效的便携 Python 目录：{python_dst}")
 
+    # 移除 uv 便携 Python 自带的 PEP 668 标记，允许在隔离的便携运行时内执行 pip 安装/卸载
+    for marker in (python_dst / "EXTERNALLY-MANAGED", python_dst / "Lib" / "EXTERNALLY-MANAGED"):
+        if marker.is_file():
+            marker.unlink()
+
     env = {**os.environ, "PYTHONNOUSERSITE": "1", "PYTHONUTF8": "1"}
 
     print(f"[2/5] 安装 openviking[bot]=={args.openviking_version} 与桌面依赖 ...")
