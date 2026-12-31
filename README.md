@@ -2,6 +2,9 @@
 
 基于开源项目 [**OpenViking**](https://github.com/volcengine/OpenViking) 封装的 Windows 桌面应用与一键安装程序（`.exe`），免去手动配置 Python、Node.js 和复杂依赖的繁琐步骤，开箱即用，方便在个人电脑上快速运行本地化 AI 记忆库与智能体接入服务。
 
+> [!NOTE]
+> 本项目为个人封装工具，旨在解决目前官方尚未提供 Windows 一键安装包与图形化管理壳的使用门槛。如果后续 [OpenViking 官方](https://github.com/volcengine/OpenViking) 推出了类似的简化桌面版或一键安装方案，**请优先使用官方版本**，届时本仓库将停止维护。
+
 ## 为什么用它？
 
 **跨 Agent、跨平台、跨会话共享记忆**是它最核心的能力：
