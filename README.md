@@ -1,6 +1,6 @@
 # OpenViking 个人版（OpenViking-personal）
 
-基于开源项目 **OpenViking** 封装的 Windows 桌面应用与一键安装程序（`.exe`），免去手动配置 Python、Node.js 和复杂依赖的繁琐步骤，开箱即用，方便在个人电脑上快速运行本地化 AI 记忆库与智能体接入服务。
+基于开源项目 [**OpenViking**](https://github.com/volcengine/OpenViking) 封装的 Windows 桌面应用与一键安装程序（`.exe`），免去手动配置 Python、Node.js 和复杂依赖的繁琐步骤，开箱即用，方便在个人电脑上快速运行本地化 AI 记忆库与智能体接入服务。
 
 ## 为什么用它？
 
@@ -62,3 +62,7 @@ python -m unittest discover -s tests
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 ```
+
+## 开源协议与致谢
+
+本项目封装代码采用 [Apache-2.0](LICENSE) 协议开源；上游核心项目为 [volcengine/OpenViking](https://github.com/volcengine/OpenViking)（遵循其原 AGPL-3.0 协议）。
