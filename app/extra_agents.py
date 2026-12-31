@@ -15,8 +15,10 @@ from urllib.parse import urlsplit
 
 try:
     from .agent_catalog import desktop_dsh_launcher, user_home
+    from .i18n import tr
 except ImportError:  # 直接以脚本运行
     from agent_catalog import desktop_dsh_launcher, user_home
+    from i18n import tr
 
 
 @contextlib.contextmanager
@@ -86,17 +88,25 @@ def approve_workbuddy_server(mcp_url: str, server_id: str = "openviking") -> tup
         return False, False
 
 
-def install_workbuddy(mcp_url: str) -> dict[str, Any]:
+def install_workbuddy(mcp_url: str, lang: str | None = None) -> dict[str, Any]:
     """把 OpenViking 的 HTTP MCP 写入 ~/.workbuddy/mcp.json，并登记首次连接信任。"""
     path = user_home() / ".workbuddy" / "mcp.json"
     if not path.parent.exists():
-        return {"ok": False, "message": "未找到 ~/.workbuddy，WorkBuddy 可能未安装或未启动过"}
+        return {"ok": False, "message": tr(
+            "未找到 ~/.workbuddy，WorkBuddy 可能未安装或未启动过",
+            "~/.workbuddy not found. WorkBuddy may not be installed or launched yet.",
+            lang,
+        )}
     backup = None
     try:
         text = path.read_text(encoding="utf-8") if path.exists() else "{}"
         data = json.loads(text) if text.strip() else {}
     except Exception as exc:
-        return {"ok": False, "message": f"读取 mcp.json 失败：{exc}"}
+        return {"ok": False, "message": tr(
+            f"读取 mcp.json 失败：{exc}",
+            f"Failed to read mcp.json: {exc}",
+            lang,
+        )}
     servers = data.setdefault("mcpServers", {})
     config_changed = servers.get("openviking") != _mcp_entry(mcp_url)
     if config_changed:
@@ -107,13 +117,25 @@ def install_workbuddy(mcp_url: str) -> dict[str, Any]:
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     approved_ok, already_trusted = approve_workbuddy_server(mcp_url)
     if config_changed:
-        head = f"已写入 {path}" + (f"（备份：{backup.name}）" if backup else "")
+        head = tr(
+            f"已写入 {path}" + (f"（备份：{backup.name}）" if backup else ""),
+            f"Updated {path}" + (f" (backup: {backup.name})" if backup else ""),
+            lang,
+        )
     else:
-        head = "WorkBuddy 已是最新配置"
+        head = tr("WorkBuddy 已是最新配置", "WorkBuddy is already up to date", lang)
     if approved_ok and already_trusted:
-        tail = "；信任记录已存在"
+        tail = tr("；信任记录已存在", "; trust entry already exists", lang)
     elif approved_ok:
-        tail = "；已自动登记信任（WorkBuddy 若已打开，请重启使其生效）"
+        tail = tr(
+            "；已自动登记信任（WorkBuddy 若已打开，请重启使其生效）",
+            "; trust registered automatically (restart WorkBuddy if it is currently open)",
+            lang,
+        )
     else:
-        tail = "；未能自动登记信任，请在 WorkBuddy 的「连接器 → 自定义连接器」中对 openviking 点击「信任」"
+        tail = tr(
+            "；未能自动登记信任，请在 WorkBuddy 的「连接器 → 自定义连接器」中对 openviking 点击「信任」",
+            "; could not register trust automatically — click Trust for openviking in WorkBuddy under Connectors -> Custom Connectors",
+            lang,
+        )
     return {"ok": True, "message": head + tail}

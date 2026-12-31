@@ -15,8 +15,15 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 
+try:
+    from .i18n import is_en, tr
+except ImportError:  # 直接以脚本运行
+    from i18n import is_en, tr
+
 MODE_FULL = "完整集成"  # Hook / 插件 + MCP，自动召回与记录
 MODE_MCP_ONLY = "仅 MCP"  # 只注册 MCP，由模型主动调用
+MODE_FULL_EN = "Full Integration"
+MODE_MCP_ONLY_EN = "MCP Only"
 
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
@@ -54,6 +61,10 @@ class AgentSpec:
     commands: tuple[str, ...] = ()  # PATH 上出现即视为已安装
     paths: tuple[str, ...] = ()  # 路径模板，存在即视为已安装（文件、目录或带 * 的通配）
     mcp_configs: tuple[str, ...] = field(default=())  # 可能写有 openviking MCP 地址的 JSON 配置
+    name_en: str = ""
+
+    def display_name(self, lang: Optional[str] = None) -> str:
+        return self.name_en if (self.name_en and is_en(lang)) else self.name
 
 
 AGENT_SPECS: tuple[AgentSpec, ...] = (
@@ -65,9 +76,11 @@ AGENT_SPECS: tuple[AgentSpec, ...] = (
               ("{home}/.copilot",), mcp_configs=("{home}/.copilot/mcp-config.json",)),
     AgentSpec("DeepSeek Harness（桌面版）", "dsh-desktop", MODE_FULL, (),
               ("{home}/.dsh/profiles/desktop",
-               "{local}/Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd")),
+               "{local}/Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd"),
+              name_en="DeepSeek Harness (Desktop)"),
     # npm 安装的 dsh 与桌面版「管理 dsh 命令」安装的 dsh 都算命令行版，插件装进 web profile
-    AgentSpec("DeepSeek Harness（命令行）", "dsh", MODE_FULL, ("dsh",), ()),
+    AgentSpec("DeepSeek Harness（命令行）", "dsh", MODE_FULL, ("dsh",), (),
+              name_en="DeepSeek Harness (CLI)"),
     AgentSpec("Cursor", "cursor", MODE_FULL, ("cursor", "cursor-agent"),
               ("{local}/Programs/cursor", "{home}/.cursor"), mcp_configs=("{home}/.cursor/mcp.json",)),
     AgentSpec("TRAE", "trae", MODE_FULL, (),
@@ -87,7 +100,8 @@ AGENT_SPECS: tuple[AgentSpec, ...] = (
     # Antigravity：官方安装器认 agy 命令与 ~/.gemini/config；桌面版只建 ~/.gemini/antigravity，一并识别
     AgentSpec("Antigravity（含 agy）", "antigravity", MODE_FULL, ("agy",),
               ("{home}/.gemini/config", "{home}/.gemini/antigravity", "{local}/agy/bin/agy.exe"),
-              mcp_configs=("{home}/.gemini/config/mcp_config.json",)),
+              mcp_configs=("{home}/.gemini/config/mcp_config.json",),
+              name_en="Antigravity (incl. agy)"),
     AgentSpec("OpenCode", "opencode", MODE_FULL, ("opencode",), ()),
     AgentSpec("pi", "pi", MODE_FULL, ("pi",), ()),
     AgentSpec("WorkBuddy", "workbuddy", MODE_MCP_ONLY, (),
@@ -228,15 +242,17 @@ def desktop_dsh_launcher() -> Optional[Path]:
     return None
 
 
-def detect_all_agents() -> list[dict]:
+def detect_all_agents(lang: Optional[str] = None) -> list[dict]:
     """列出 OpenViking 支持的全部智能体，并标记本机是否检测到、是否已接入。"""
+    english = is_en(lang)
     result = []
     for spec in AGENT_SPECS:
         via = detect_agent(spec)
+        mode_text = (MODE_FULL_EN if spec.mode == MODE_FULL else MODE_MCP_ONLY_EN) if english else spec.mode
         result.append({
-            "name": spec.name,
+            "name": spec.display_name(lang),
             "harness": spec.harness,
-            "mode": spec.mode,
+            "mode": mode_text,
             "detected": via is not None,
             "via": via or "",
             "connection": agent_connection(spec),
@@ -300,7 +316,7 @@ def _official_integration_installed() -> bool:
     return any(check() for check in NATIVE_PLUGIN_CHECKS.values())
 
 
-def check_agent_endpoints(server_url: str) -> list[dict]:
+def check_agent_endpoints(server_url: str, lang: Optional[str] = None) -> list[dict]:
     """检查已接入 OpenViking 的智能体指向的服务地址是否与当前服务一致。
 
     返回 [{"name", "status": "ok" | "stale", "found", "source"}]，只包含确实读到地址的项。
@@ -323,11 +339,23 @@ def check_agent_endpoints(server_url: str) -> list[dict]:
         ovcli = _read_json(ovcli_path)
         # 没写 url 时官方集成会退回默认的 1933 端口
         found = (ovcli or {}).get("url") if isinstance(ovcli, dict) else None
-        add("官方集成（Claude Code / Codex / Copilot 等）", found or "http://127.0.0.1:1933", str(ovcli_path))
-        for scope, value in (("进程", os.environ.get("OPENVIKING_URL", "")),
-                             ("用户", _persistent_user_env("OPENVIKING_URL"))):
+        add(
+            tr("官方集成（Claude Code / Codex / Copilot 等）",
+               "Official integration (Claude Code / Codex / Copilot, etc.)", lang),
+            found or "http://127.0.0.1:1933",
+            str(ovcli_path),
+        )
+        for scope_zh, scope_en, value in (
+            ("进程", "process", os.environ.get("OPENVIKING_URL", "")),
+            ("用户", "user", _persistent_user_env("OPENVIKING_URL")),
+        ):
             if value:
-                add(f"环境变量 OPENVIKING_URL（{scope}级，优先于 ovcli.conf）", value, "OPENVIKING_URL")
+                add(
+                    tr(f"环境变量 OPENVIKING_URL（{scope_zh}级，优先于 ovcli.conf）",
+                       f"OPENVIKING_URL env var ({scope_en} scope, overrides ovcli.conf)", lang),
+                    value,
+                    "OPENVIKING_URL",
+                )
 
     for spec in AGENT_SPECS:
         for template in spec.mcp_configs:
@@ -335,9 +363,9 @@ def check_agent_endpoints(server_url: str) -> list[dict]:
             if not path.is_file():
                 continue
             for url in _mcp_server_urls(_read_json(path)):
-                add(spec.name, url, str(path))
+                add(spec.display_name(lang), url, str(path))
     return results
 
 
-def stale_agent_endpoints(server_url: str) -> list[dict]:
-    return [item for item in check_agent_endpoints(server_url) if item["status"] == "stale"]
+def stale_agent_endpoints(server_url: str, lang: Optional[str] = None) -> list[dict]:
+    return [item for item in check_agent_endpoints(server_url, lang=lang) if item["status"] == "stale"]

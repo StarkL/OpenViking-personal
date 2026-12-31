@@ -1,8 +1,9 @@
-// OpenViking 个人版启动器
+// OpenViking Personal Launcher / OpenViking 个人版启动器
 // 编译：csc /target:winexe /out:OpenViking.exe launcher.cs
 // 作用：找到同目录 runtime\python\pythonw.exe，以 app\desktop.py 启动桌面壳（不弹终端窗口）
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
 
@@ -10,22 +11,35 @@ namespace OpenVikingPersonal
 {
     static class Launcher
     {
+        private static readonly bool IsZh =
+            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase);
+
+        private static string T(string zh, string en)
+        {
+            return IsZh ? zh : en;
+        }
+
         [STAThread]
         static int Main(string[] args)
         {
+            string title = T("OpenViking 个人版", "OpenViking Personal");
             string exeDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             string pythonw = Path.Combine(exeDir, "runtime\\python\\pythonw.exe");
             if (!File.Exists(pythonw))
             {
-                MessageBox.Show("未找到运行时：\n" + pythonw + "\n\n请重新安装 OpenViking 个人版。", "OpenViking 个人版",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    T("未找到运行时：\n" + pythonw + "\n\n请重新安装 OpenViking 个人版。",
+                      "Runtime not found:\n" + pythonw + "\n\nPlease reinstall OpenViking Personal."),
+                    title, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
             string desktop = Path.Combine(exeDir, "app\\desktop.py");
             if (!File.Exists(desktop))
             {
-                MessageBox.Show("未找到应用文件：\n" + desktop + "\n\n请重新安装 OpenViking 个人版。", "OpenViking 个人版",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    T("未找到应用文件：\n" + desktop + "\n\n请重新安装 OpenViking 个人版。",
+                      "Application file not found:\n" + desktop + "\n\nPlease reinstall OpenViking Personal."),
+                    title, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
             string runtimeDir = Path.Combine(exeDir, "runtime");
@@ -62,8 +76,9 @@ namespace OpenVikingPersonal
             }
             catch (Exception ex)
             {
-                MessageBox.Show("启动失败：" + ex.Message, "OpenViking 个人版",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    T("启动失败：" + ex.Message, "Failed to launch: " + ex.Message),
+                    title, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }

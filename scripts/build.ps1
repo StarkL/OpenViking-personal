@@ -12,11 +12,18 @@ $runtime = Join-Path $root "build\runtime"
 $dist = Join-Path $root "build\dist"
 $appDist = Join-Path $dist "app"
 
-# 更新日志随程序发布给使用者看：当前版本没写说明就不打包
+# 更新日志随程序发布给使用者看：当前版本没写说明就不打包（中英文双份均需覆盖）
 $version = (Get-Content (Join-Path $root "app\VERSION") -Raw).Trim()
 $changelog = Get-Content (Join-Path $root "app\更新日志.md") -Raw -Encoding UTF8
-if ($changelog -notmatch "(?m)^## $([regex]::Escape($version))（") {
+if ($changelog -notmatch "(?m)^## $([regex]::Escape($version))\s*[（(]") {
     throw "app\更新日志.md 缺少 $version 版本的说明，请先补充再打包"
+}
+$changelogEnPath = Join-Path $root "app\CHANGELOG.md"
+if (Test-Path $changelogEnPath) {
+    $changelogEn = Get-Content $changelogEnPath -Raw -Encoding UTF8
+    if ($changelogEn -notmatch "(?m)^## $([regex]::Escape($version))\s*[（(]") {
+        throw "app\CHANGELOG.md 缺少 $version 版本的英文说明，请先补充再打包"
+    }
 }
 
 if (-not (Test-Path (Join-Path $runtime "python\python.exe"))) {

@@ -30,6 +30,7 @@ try:
         run_reindex,
         workspace_has_data,
     )
+    from .i18n import is_en, load_personal_state, tr, update_personal_state
 except ImportError:  # 直接以脚本运行
     from agent_catalog import detect_all_agents, stale_agent_endpoints, user_home
     from data_tools import (
@@ -41,6 +42,7 @@ except ImportError:  # 直接以脚本运行
         run_reindex,
         workspace_has_data,
     )
+    from i18n import is_en, load_personal_state, tr, update_personal_state
 
 APP_NAME = "OpenViking 个人版"
 DEFAULT_HOST = "127.0.0.1"
@@ -57,6 +59,11 @@ DEFAULT_LOG_NAME = "server.log"  # 服务日志文件名
 SERVICE_START_TIMEOUT_SECONDS = 900  # 等待服务就绪的最长时间，与服务端等 VikingBot 的上限一致；进程退出会立即判失败
 MEMORY_STATS_TIMEOUT_SECONDS = 15.0  # 概览页记忆条数接口的超时，慢机器首次查询较慢
 NO_BACKUP_DATA_MESSAGE = "还没有可备份的数据：服务启动并产生记忆或资源后才有数据可导出。"
+NO_BACKUP_DATA_MESSAGE_EN = "No data to back up yet: start the service and create memories or resources before exporting."
+
+
+def no_backup_data_message(lang: Optional[str] = None) -> str:
+    return tr(NO_BACKUP_DATA_MESSAGE, NO_BACKUP_DATA_MESSAGE_EN, lang)
 # 默认大模型网关示例地址（OpenAI 兼容接口）：新安装预填，使用前按实际服务修改并补充 API Key
 DEFAULT_GATEWAY = "https://api.example.com/v1"
 DEFAULT_EMBEDDING_DIMENSION = 1024  # 默认向量维度
@@ -72,12 +79,13 @@ UPGRADE_DONE = "done"
 def read_app_version() -> str:
     """读取安装包版本号（app\\VERSION）；读不到时返回「未知」，不影响程序运行。"""
     try:
-        return (Path(__file__).resolve().parent / "VERSION").read_text(encoding="utf-8").strip() or "未知"
+        return (Path(__file__).resolve().parent / "VERSION").read_text(encoding="utf-8").strip() or tr("未知", "unknown")
     except OSError:
-        return "未知"
+        return tr("未知", "unknown")
 
 
-CHANGELOG_NAME = "更新日志.md"  # 随安装包发布的更新日志，界面「更新日志」页读它
+CHANGELOG_NAME = "更新日志.md"  # 中文更新日志，界面「更新日志」页读它
+CHANGELOG_NAME_EN = "CHANGELOG.md"  # 英文更新日志
 CHANGELOG_TITLE_PATTERN = re.compile(r"^##\s+(?P<version>[^（(]+?)\s*(?:[（(](?P<date>[^）)]*)[）)])?\s*$")
 
 
@@ -98,14 +106,18 @@ def parse_changelog(text: str) -> list[dict]:
     return releases
 
 
-def read_changelog() -> list[dict]:
-    """读取随程序发布的更新日志；读不到时返回空列表。"""
-    try:
-        text = (Path(__file__).resolve().parent / CHANGELOG_NAME).read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeDecodeError):
-        return []
-    # 维护说明写在 HTML 注释里，里面的示例行不能当成内容
-    return parse_changelog(re.sub(r"<!--.*?-->", "", text, flags=re.S))
+def read_changelog(lang: Optional[str] = None) -> list[dict]:
+    """读取随程序发布的更新日志（按语言选择英文或中文）；读不到时回退或返回空列表。"""
+    base = Path(__file__).resolve().parent
+    candidates = [CHANGELOG_NAME_EN, CHANGELOG_NAME] if is_en(lang) else [CHANGELOG_NAME, CHANGELOG_NAME_EN]
+    for filename in candidates:
+        try:
+            text = (base / filename).read_text(encoding="utf-8-sig")
+            # 维护说明写在 HTML 注释里，里面的示例行不能当成内容
+            return parse_changelog(re.sub(r"<!--.*?-->", "", text, flags=re.S))
+        except (OSError, UnicodeDecodeError):
+            continue
+    return []
 
 
 def ov_home() -> Path:
@@ -247,15 +259,13 @@ def personal_state_path() -> Path:
 
 def load_upgrade_state() -> str:
     try:
-        return str(json.loads(personal_state_path().read_text(encoding="utf-8")).get(UPGRADE_STATE_KEY) or "")
+        return str(load_personal_state().get(UPGRADE_STATE_KEY) or "")
     except Exception:
         return ""
 
 
 def save_upgrade_state(state: str) -> None:
-    p = personal_state_path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({UPGRADE_STATE_KEY: state}) + "\n", encoding="utf-8")
+    update_personal_state(**{UPGRADE_STATE_KEY: state})
 
 
 def is_dimension_usable(model: str, actual: int, dimension: int) -> bool:
@@ -298,8 +308,12 @@ def check_workspace_ascii(path: Path) -> str:
     """向量库引擎（C++）在 Windows 上打不开含中文等非 ASCII 字符的路径，返回错误信息（空字符串表示通过）。"""
     if str(path).isascii():
         return ""
-    return (f"数据目录「{path}」含中文等非英文字符，底层向量库在 Windows 上无法打开。"
-            "请在设置里改用纯英文路径（如 D:\\OpenViking-data）；用户名含中文时默认目录也不可用。")
+    return tr(
+        f"数据目录「{path}」含中文等非英文字符，底层向量库在 Windows 上无法打开。"
+        "请在设置里改用纯英文路径（如 D:\\OpenViking-data）；用户名含中文时默认目录也不可用。",
+        f"Data directory '{path}' contains non-ASCII characters, which the native vector database cannot open on Windows. "
+        "Please choose an ASCII-only path in Settings (e.g., D:\\OpenViking-data).",
+    )
 
 
 def validate_workspace_target(old_workspace: str, new_workspace: str) -> str:
@@ -317,7 +331,10 @@ def validate_workspace_target(old_workspace: str, new_workspace: str) -> str:
     if new_resolved == old_resolved:
         return ""
     if new_resolved in old_resolved.parents or old_resolved in new_resolved.parents:
-        return "新数据目录不能位于旧目录内部，也不能包含旧目录"
+        return tr(
+            "新数据目录不能位于旧目录内部，也不能包含旧目录",
+            "The new data directory cannot be inside or contain the current data directory.",
+        )
     return ""
 
 
@@ -335,7 +352,7 @@ def migrate_workspace(old_workspace: str, new_workspace: str) -> dict:
         old_resolved, new_resolved = old_path, new_path
     if old_resolved == new_resolved:
         return {"ok": True, "copied": 0, "from": str(old_path), "to": str(new_path),
-                "message": "数据目录未变化"}
+                "message": tr("数据目录未变化", "Data directory unchanged")}
     copied = 0
     try:
         new_path.mkdir(parents=True, exist_ok=True)
@@ -350,9 +367,12 @@ def migrate_workspace(old_workspace: str, new_workspace: str) -> dict:
                     shutil.copy2(Path(root) / name, dest_root / name)
                     copied += 1
     except Exception as exc:
-        return {"ok": False, "message": f"迁移数据失败：{type(exc).__name__}: {exc}"}
+        return {"ok": False, "message": tr(
+            f"迁移数据失败：{type(exc).__name__}: {exc}",
+            f"Failed to migrate data: {type(exc).__name__}: {exc}",
+        )}
     return {"ok": True, "copied": copied, "from": str(old_path), "to": str(new_path),
-            "message": f"已复制 {copied} 个文件到新数据目录"}
+            "message": tr(f"已复制 {copied} 个文件到新数据目录", f"Copied {copied} files to the new data directory")}
 
 
 def listening_pids(port: int) -> list[int]:
@@ -566,7 +586,7 @@ def read_file_tail_view(path: Path, max_bytes: int = LOG_VIEW_MAX_BYTES, max_lin
             fp.seek(max(0, size - max_bytes))
             raw = fp.read()
     except OSError as exc:
-        return {"path": str(path), "size": 0, "text": f"读取日志失败：{exc}", "truncated": False}
+        return {"path": str(path), "size": 0, "text": tr(f"读取日志失败：{exc}", f"Failed to read log: {exc}"), "truncated": False}
     lines = raw.decode("utf-8", errors="replace").splitlines()
     cut_by_bytes = size > max_bytes
     if cut_by_bytes and lines:
@@ -720,7 +740,10 @@ class ServerManager:
             return None
         new_port = find_available_port(host, port + 1)
         if new_port is None:
-            raise RuntimeError(f"端口 {port} 不可用，且 {port + 1}-{port + PORT_SEARCH_RANGE} 范围内没有空闲端口")
+            raise RuntimeError(tr(
+                f"端口 {port} 不可用，且 {port + 1}-{port + PORT_SEARCH_RANGE} 范围内没有空闲端口",
+                f"Port {port} is unavailable, and no free port was found in range {port + 1}-{port + PORT_SEARCH_RANGE}.",
+            ))
         sync_port_in_confs(new_port)
         return {"old": port, "new": new_port}
 
@@ -875,13 +898,16 @@ class ServerManager:
         try:
             port = int(raw)
         except (TypeError, ValueError):
-            return None, "端口必须是数字"
+            return None, tr("端口必须是数字", "Port must be a number")
         if not MIN_USER_PORT <= port <= 65535:
-            return None, f"端口范围应为 {MIN_USER_PORT}-65535"
+            return None, tr(f"端口范围应为 {MIN_USER_PORT}-65535", f"Port must be between {MIN_USER_PORT} and 65535")
         if port == int(current_port):
             return None, ""
         if not is_port_bindable(DEFAULT_HOST, port):
-            return None, f"端口 {port} 已被占用或被系统保留，请换一个"
+            return None, tr(
+                f"端口 {port} 已被占用或被系统保留，请换一个",
+                f"Port {port} is in use or reserved by the system. Please choose another.",
+            )
         return port, ""
 
     def saved_api_key(self) -> str:
@@ -928,14 +954,14 @@ class ServerManager:
         stopped = False
         if workspace_changed or new_port is not None or embedding_changed:
             # 先停止服务（会顺带结束占用端口的外部服务进程与 VikingBot），再改数据目录/端口/索引
-            self.set_progress("正在停止服务…")
+            self.set_progress(tr("正在停止服务…", "Stopping service..."))
             self.stop()
             stopped = True
         if workspace_changed:
-            self.set_progress("正在迁移数据目录…")
+            self.set_progress(tr("正在迁移数据目录…", "Migrating data directory..."))
             migration = migrate_workspace(old_ws, new_ws)
             if not migration.get("ok"):
-                error = migration.get("message") or "数据目录迁移失败"
+                error = migration.get("message") or tr("数据目录迁移失败", "Data directory migration failed")
                 effective_ws = old_ws
             else:
                 conf.setdefault("storage", {})["workspace"] = new_ws
@@ -951,7 +977,10 @@ class ServerManager:
 
         # 不自动启动/重启服务：需要停服的改动（迁移、端口、向量模型）做完后保持停止，由用户手动点「启动」
         if reindex is not None:
-            reindex["message"] = "旧向量索引已留档。请点击「启动」，服务运行后再点「重建索引」"
+            reindex["message"] = tr(
+                "旧向量索引已留档。请点击「启动」，服务运行后再点「重建索引」",
+                "Old vector index archived. Click Start, then click Rebuild Index once the service is running.",
+            )
 
         result = self.read_settings()
         result["restarted"] = False
@@ -974,7 +1003,10 @@ class ServerManager:
     def _reindex_after_restart(self, service_ready: bool) -> dict:
         """服务重启后重建向量索引；服务没起来则说明原因，留待手动「重建索引」。"""
         if not service_ready:
-            return {"ok": False, "message": "服务未能启动，旧索引已留档；启动成功后请点击「重建索引」"}
+            return {"ok": False, "message": tr(
+                "服务未能启动，旧索引已留档；启动成功后请点击「重建索引」",
+                "Service failed to start; old index was archived. Start the service and then click Rebuild Index.",
+            )}
         settings = self.read_settings()
         self.reindex_cancel.clear()
         try:
@@ -987,9 +1019,12 @@ class ServerManager:
             # 手动重建成功同样算完成维度升级，下次启动不必再重建
             if load_upgrade_state() == UPGRADE_REINDEX_PENDING:
                 save_upgrade_state(UPGRADE_DONE)
-            return {"ok": True, "message": "向量索引已重建"}
+            return {"ok": True, "message": tr("向量索引已重建", "Vector index rebuilt.")}
         except Exception as exc:
-            return {"ok": False, "message": f"重建索引失败：{type(exc).__name__}: {exc}；可稍后点击「重建索引」重试"}
+            return {"ok": False, "message": tr(
+                f"重建索引失败：{type(exc).__name__}: {exc}；可稍后点击「重建索引」重试",
+                f"Reindex failed: {type(exc).__name__}: {exc}. You can retry later via Rebuild Index.",
+            )}
         finally:
             self.reindex_counts = None
 
@@ -1013,7 +1048,7 @@ class ServerManager:
 
     def _switch_to_default_dimension(self) -> None:
         """停服务 → 旧索引改名留档 → 写入默认维度。可重复执行（中途退出后续做）。"""
-        self.set_progress("正在停止服务…")
+        self.set_progress(tr("正在停止服务…", "Stopping service..."))
         self.stop()
         workspace = self._workspace_path()
         has_data = workspace_has_data(workspace)
@@ -1046,7 +1081,7 @@ class ServerManager:
                 self._switch_to_default_dimension()
             if load_upgrade_state() != UPGRADE_REINDEX_PENDING or not self.read_settings()["configured"]:
                 return None
-            self.set_progress("正在启动服务…")
+            self.set_progress(tr("正在启动服务…", "Starting service..."))
             self.start(with_bot=True)
             settings = self.read_settings()
             ready = self.wait_ready(settings["host"], settings["port"], timeout=SERVICE_START_TIMEOUT_SECONDS)
@@ -1071,17 +1106,17 @@ class ServerManager:
     def export_backup(self, destination: str) -> dict:
         """停服务 → 打包数据目录 → 按原状态恢复服务。"""
         if not self.has_backup_data():
-            return {"ok": False, "message": NO_BACKUP_DATA_MESSAGE}
+            return {"ok": False, "message": no_backup_data_message()}
         settings = self.read_settings()
         was_running = is_server_healthy(settings["host"], settings["port"])
         try:
-            self.set_progress("正在停止服务…")
+            self.set_progress(tr("正在停止服务…", "Stopping service..."))
             self.stop()
-            self.set_progress("正在打包数据…")
+            self.set_progress(tr("正在打包数据…", "Archiving data..."))
             result = export_backup(self._workspace_path(), Path(destination), self._embedding_now())
         finally:
             if was_running and self.read_settings()["configured"]:
-                self.set_progress("正在重新启动服务…")
+                self.set_progress(tr("正在重新启动服务…", "Restarting service..."))
                 self.start(with_bot=True)
                 current = self.read_settings()
                 self.wait_ready(current["host"], current["port"], timeout=SERVICE_START_TIMEOUT_SECONDS)
@@ -1097,12 +1132,12 @@ class ServerManager:
             return {"ok": False, "message": str(exc)}
         settings = self.read_settings()
         was_running = is_server_healthy(settings["host"], settings["port"])
-        self.set_progress("正在停止服务…")
+        self.set_progress(tr("正在停止服务…", "Stopping service..."))
         self.stop()
-        self.set_progress("正在恢复数据…")
+        self.set_progress(tr("正在恢复数据…", "Restoring data..."))
         result = restore_backup(archive_path, self._workspace_path(), self._embedding_now())
         if was_running and self.read_settings()["configured"]:
-            self.set_progress("正在重新启动服务…")
+            self.set_progress(tr("正在重新启动服务…", "Restarting service..."))
             self.start(with_bot=True)
             current = self.read_settings()
             ready = self.wait_ready(current["host"], current["port"], timeout=SERVICE_START_TIMEOUT_SECONDS)
@@ -1116,7 +1151,7 @@ class ServerManager:
         """在服务运行时重建全部向量索引。"""
         settings = self.read_settings()
         if not is_server_healthy(settings["host"], settings["port"]):
-            return {"ok": False, "message": "服务未运行，请先启动服务"}
+            return {"ok": False, "message": tr("服务未运行，请先启动服务", "Service is not running. Please start it first.")}
         result = self._reindex_after_restart(True)
         self.set_progress("")
         return result

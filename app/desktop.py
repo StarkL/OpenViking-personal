@@ -22,6 +22,7 @@ try:
         APP_NAME,
         check_workspace_ascii,
         NO_BACKUP_DATA_MESSAGE,
+        no_backup_data_message,
         SERVICE_START_TIMEOUT_SECONDS,
         WorkspacePathError,
         http_json,
@@ -50,11 +51,13 @@ try:
     from .agent_prompt import build_agent_prompt
     from .agent_catalog import AGENT_SPECS
     from .error_log import error_log_path, install_excepthooks, record_error
+    from .i18n import app_name, get_language, init_desktop_language, is_en, set_language, tr
 except ImportError:  # 直接以脚本运行
     from server_manager import (
         APP_NAME,
         check_workspace_ascii,
         NO_BACKUP_DATA_MESSAGE,
+        no_backup_data_message,
         SERVICE_START_TIMEOUT_SECONDS,
         WorkspacePathError,
         http_json,
@@ -83,18 +86,35 @@ except ImportError:  # 直接以脚本运行
     from agent_prompt import build_agent_prompt
     from agent_catalog import AGENT_SPECS
     from error_log import error_log_path, install_excepthooks, record_error
+    from i18n import app_name, get_language, init_desktop_language, is_en, set_language, tr
 
 APP_DIR = Path(__file__).resolve().parent
 UI_ERROR_REPORT_LIMIT = 20  # 单次运行最多记录的界面脚本错误条数
+
+
+OPERATION_NAMES_EN = {
+    "启动服务": "starting the service",
+    "停止服务": "stopping the service",
+    "重启服务": "restarting the service",
+    "保存设置": "saving settings",
+    "导出备份": "exporting backup",
+    "导入备份": "importing backup",
+    "重建索引": "rebuilding index",
+    "升级向量维度": "upgrading vector dimension",
+    "迁移数据": "migrating data",
+}
 
 
 def describe_http_failure(status_code: int, body: str) -> str:
     """把网关返回的失败整理成可读文字，并对常见原因给出提示。"""
     text = f"HTTP {status_code}: {body[:200]}"
     if status_code in (401, 403):
-        return text + "（提示：API Key 无效或无权限）"
+        return text + tr("（提示：API Key 无效或无权限）", " (Hint: invalid or unauthorized API Key)")
     if status_code in (400, 404) and "model" in body.lower():
-        return text + "（提示：模型名请填接口里的标识，通常为小写、无空格，不是显示名）"
+        return text + tr(
+            "（提示：模型名请填接口里的标识，通常为小写、无空格，不是显示名）",
+            " (Hint: use the exact API model ID — usually lowercase without spaces, not the display name)",
+        )
     return text
 
 
@@ -112,7 +132,7 @@ def probe_embedding(client, gateway: str, api_key: str, model: str) -> dict:
             return {"ok": False, "message": describe_http_failure(response.status_code, response.text)}
         data = response.json()
         dimension = len(data["data"][0]["embedding"]) if data.get("data") else 0
-        return {"ok": True, "message": f"连接成功（{dimension} 维）", "dimension": dimension}
+        return {"ok": True, "message": tr(f"连接成功（{dimension} 维）", f"Connected ({dimension} dims)"), "dimension": dimension}
     except Exception as exc:
         return {"ok": False, "message": f"{type(exc).__name__}: {exc}"}
 
@@ -124,7 +144,7 @@ def probe_chat(client, gateway: str, api_key: str, model: str) -> dict:
                                {"model": model, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1})
         if response.status_code != 200:
             return {"ok": False, "message": describe_http_failure(response.status_code, response.text)}
-        return {"ok": True, "message": "连接成功"}
+        return {"ok": True, "message": tr("连接成功", "Connected")}
     except Exception as exc:
         return {"ok": False, "message": f"{type(exc).__name__}: {exc}"}
 
@@ -135,7 +155,12 @@ def exclusive_operation(name: str):
         @functools.wraps(method)
         def wrapper(self, *args, **kwargs):
             if not self._operation_lock.acquire(blocking=False):
-                message = f"正在{self._operation_name}，请等它完成后再操作"
+                op_zh = self._operation_name
+                op_en = OPERATION_NAMES_EN.get(op_zh, op_zh)
+                message = tr(
+                    f"正在{op_zh}，请等它完成后再操作",
+                    f"Currently {op_en}. Please wait until it finishes.",
+                )
                 return {"ok": False, "busy": True, "message": message, "error": message}
             self._operation_name = name
             try:
@@ -188,6 +213,28 @@ class Api:
         self._report_error("界面脚本错误", message=f"{str(message)[:500]}\n{str(stack)[:2000]}", with_server_log=False)
         return True
 
+    # ---------- 语言 ----------
+    def get_language(self) -> str:
+        return get_language()
+
+    def set_language(self, lang: str) -> dict:
+        chosen = set_language(lang, persist=True)
+        win = self._window_ref.get("window")
+        if win is not None and hasattr(win, "set_title"):
+            try:
+                win.set_title(app_name(chosen))
+            except Exception:
+                pass
+        tray = self._window_ref.get("tray_icon")
+        if tray is not None:
+            try:
+                tray.title = f"{app_name(chosen)} v{read_app_version()}"
+                if hasattr(tray, "update_menu"):
+                    tray.update_menu()
+            except Exception:
+                pass
+        return {"ok": True, "language": chosen}
+
     # ---------- 状态 ----------
     def get_status(self) -> dict:
         settings = self._mgr.read_settings()
@@ -202,9 +249,10 @@ class Api:
             "settings": settings,
             "configured": settings.get("configured", False),
             "version": read_app_version(),
+            "language": get_language(),
             "upgrade": {
                 "active": self._upgrade_active,
-                "message": (self._mgr.progress or "正在升级向量维度…") if self._mgr.upgrading else self._upgrade_message,
+                "message": (self._mgr.progress or tr("正在升级向量维度…", "Upgrading vector dimension...")) if self._mgr.upgrading else self._upgrade_message,
                 "running": self._mgr.upgrading,
             },
         }
@@ -230,17 +278,26 @@ class Api:
             outcome = self._mgr.upgrade_embedding_dimension(self._probe_saved_embedding_dimension)
         except Exception as exc:
             self._report_error("升级向量维度异常", exc)
-            self._upgrade_message = f"升级向量维度失败：{type(exc).__name__}: {exc}；下次启动会继续"
+            self._upgrade_message = tr(
+                f"升级向量维度失败：{type(exc).__name__}: {exc}；下次启动会继续",
+                f"Failed to upgrade vector dimension: {type(exc).__name__}: {exc}; will retry on next launch.",
+            )
             return
         finally:
             self._operation_name = "启动服务"
         if outcome is None:
             return
         if outcome.get("ok"):
-            self._upgrade_message = f"默认向量维度已改为 {DEFAULT_EMBEDDING_DIMENSION}。{outcome.get('message', '')}"
+            self._upgrade_message = tr(
+                f"默认向量维度已改为 {DEFAULT_EMBEDDING_DIMENSION}。{outcome.get('message', '')}",
+                f"Default vector dimension updated to {DEFAULT_EMBEDDING_DIMENSION}. {outcome.get('message', '')}",
+            )
             return
         self._report_error("升级向量维度后重建索引失败", message=str(outcome.get("message"))[:1000])
-        self._upgrade_message = f"向量维度已改为 {DEFAULT_EMBEDDING_DIMENSION}，但{outcome.get('message')}"
+        self._upgrade_message = tr(
+            f"向量维度已改为 {DEFAULT_EMBEDDING_DIMENSION}，但{outcome.get('message')}",
+            f"Vector dimension updated to {DEFAULT_EMBEDDING_DIMENSION}, but {outcome.get('message')}",
+        )
 
     def get_stale_agents(self) -> list[dict]:
         """已接入但仍指向旧服务地址的智能体，供界面提示「需重新接入」。"""
@@ -263,7 +320,7 @@ class Api:
         if self._mgr.last_port_change:
             result["port_change"] = self._mgr.last_port_change
         if not result["ok"]:
-            result["message"] = "服务未能启动，请查看下方日志"
+            result["message"] = tr("服务未能启动，请查看下方日志", "Service failed to start. Check the log below.")
             result["log_tail"] = self._mgr.read_log_tail()
             result["log_dir"] = str(self._mgr.log_dir())
             self._report_error("服务启动失败", message="服务进程拉起后未在超时时间内通过健康检查")
@@ -307,7 +364,7 @@ class Api:
 
     def get_changelog(self) -> dict:
         """更新日志页：返回当前版本号和各版本的改动。"""
-        return {"current": read_app_version(), "releases": read_changelog()}
+        return {"current": read_app_version(), "releases": read_changelog(get_language())}
 
     def open_log_dir(self) -> bool:
         """在资源管理器中打开日志目录。"""
@@ -362,11 +419,13 @@ class Api:
     def export_backup(self) -> dict:
         try:
             if not self._mgr.has_backup_data():
-                return {"ok": False, "message": NO_BACKUP_DATA_MESSAGE}
-            default_name = f"OpenViking备份-{time.strftime('%Y%m%d-%H%M%S')}.zip"
+                return {"ok": False, "message": no_backup_data_message()}
+            prefix = tr("OpenViking备份", "OpenViking-backup")
+            default_name = f"{prefix}-{time.strftime('%Y%m%d-%H%M%S')}.zip"
+            file_filter = tr("OpenViking 备份 (*.zip)", "OpenViking Backup (*.zip)")
             destination = self._pick_file(
                 "SAVE", directory=str(user_home() / "Documents"), save_filename=default_name,
-                file_types=("OpenViking 备份 (*.zip)",))
+                file_types=(file_filter,))
             if not destination:
                 return {"ok": True, "cancelled": True}
             return self._mgr.export_backup(destination)
@@ -377,8 +436,9 @@ class Api:
     @exclusive_operation("导入备份")
     def import_backup(self) -> dict:
         try:
+            file_filter = tr("OpenViking 备份 (*.zip)", "OpenViking Backup (*.zip)")
             source = self._pick_file(
-                "OPEN", directory=str(user_home() / "Documents"), file_types=("OpenViking 备份 (*.zip)",))
+                "OPEN", directory=str(user_home() / "Documents"), file_types=(file_filter,))
             if not source:
                 return {"ok": True, "cancelled": True}
             return self._mgr.import_backup(source)
@@ -466,8 +526,12 @@ class Api:
         if not actual or is_dimension_usable(model, actual, dimension):
             return None
         return {
-            "error": f"向量模型「{model}」实测返回 {actual} 维，与填写的 {dimension} 维不一致，已拒绝保存。"
-                     f"请把向量维度改为 {actual}。",
+            "error": tr(
+                f"向量模型「{model}」实测返回 {actual} 维，与填写的 {dimension} 维不一致，已拒绝保存。"
+                f"请把向量维度改为 {actual}。",
+                f"Embedding model '{model}' returned {actual} dimensions, which does not match the configured {dimension}. "
+                f"Changes were rejected — please set Dimension to {actual}.",
+            ),
             "actual_dimension": actual,
         }
 
@@ -475,7 +539,7 @@ class Api:
         """分别测试大模型与向量模型；向量模型的网关/Key 留空时沿用大模型。"""
         gateway, api_key, embedding_gateway, embedding_key = self._resolve_endpoints(payload)
         if not gateway or not api_key:
-            return {"ok": False, "message": "请填写大模型的网关地址和 API Key"}
+            return {"ok": False, "message": tr("请填写大模型的网关地址和 API Key", "Please enter the LLM gateway URL and API Key.")}
         # target 指定只测其中一个模型；缺省两个都测（兼容旧调用）
         target = payload.get("target")
         try:
@@ -536,7 +600,10 @@ class Api:
             result = self._install_agents(payload)
         except Exception as exc:
             self._report_error("智能体接入异常", exc, with_server_log=False)
-            return {"ok": False, "output": f"[错误] 接入失败：{type(exc).__name__}: {exc}"}
+            return {"ok": False, "output": tr(
+                f"[错误] 接入失败：{type(exc).__name__}: {exc}",
+                f"[Error] Integration failed: {type(exc).__name__}: {exc}",
+            )}
         if not result.get("ok") and result.get("output"):
             harnesses = ",".join(payload.get("harnesses") or [])
             self._report_error("智能体接入失败", message=f"客户端：{harnesses}\n{result['output']}", with_server_log=False)
@@ -546,9 +613,10 @@ class Api:
         """生成「发给智能体、让它自行接入」的提示词；harness 为空时生成通用版本。"""
         settings = self._mgr.read_settings()
         url = server_url(settings["host"], settings["port"])
+        lang = get_language()
         spec = next((item for item in AGENT_SPECS if item.harness == harness), None)
-        name = spec.name if spec else "当前这个智能体"
-        return {"ok": True, "name": name, "prompt": build_agent_prompt(harness, name, url)}
+        name = spec.display_name(lang) if spec else tr("当前这个智能体", "this agent", lang)
+        return {"ok": True, "name": name, "prompt": build_agent_prompt(harness, name, url, lang=lang)}
 
     def _install_agents(self, payload: dict) -> dict:
         try:
@@ -557,7 +625,7 @@ class Api:
             import extra_agents
         harnesses = payload.get("harnesses") or []
         if not harnesses:
-            return {"ok": False, "message": "未选择客户端"}
+            return {"ok": False, "message": tr("未选择客户端", "No client selected")}
         settings = self._mgr.read_settings()
         url = server_url(settings["host"], settings["port"])
         mcp_url = f"{url}/mcp"
@@ -570,14 +638,14 @@ class Api:
             install_root = RUNTIME_ROOT / "installer"
             install_js = install_root / "memory-plugin-shared" / "installer" / "install.mjs"
             if not install_js.is_file():
-                logs.append(f"[错误] 未找到安装器：{install_js}")
+                logs.append(tr(f"[错误] 未找到安装器：{install_js}", f"[Error] Installer not found: {install_js}"))
                 ok = False
             else:
                 # 用 node 副本运行安装器：写进智能体配置的 node 路径来自 PATH 首个 node / 运行者自身，
                 # 指向副本才不会在升级覆盖安装时被开着的会话占用
                 node_for_agents = ensure_stable_node()
                 env = self._mgr.build_env(node=node_for_agents)
-                logs.append(f"[node] 智能体将使用：{node_for_agents}")
+                logs.append(tr(f"[node] 智能体将使用：{node_for_agents}", f"[node] Agents will use: {node_for_agents}"))
                 env["OPENVIKING_SKIP_VERSION_CHECK"] = "1"
                 # 运行安装包内置的安装器副本，不再联网拉取并重执行发布版安装器
                 env["OPENVIKING_INSTALLER_REEXEC"] = "0"
@@ -589,7 +657,7 @@ class Api:
                     str(node_for_agents),
                     str(install_js),
                     "--yes",
-                    "--lang", "zh",
+                    "--lang", "en" if is_en() else "zh",
                     "--source", "archive",
                     "--harness", ",".join(official),
                     "--url", url,
@@ -615,7 +683,7 @@ class Api:
                         except subprocess.TimeoutExpired:
                             proc.kill()
                             out, _ = proc.communicate()
-                            logs.append((out or "") + "\n[错误] 官方安装器执行超时（600 秒）")
+                            logs.append((out or "") + tr("\n[错误] 官方安装器执行超时（600 秒）", "\n[Error] Official installer timed out (600s)"))
                             ok = False
                         else:
                             logs.append(out or "")
@@ -623,11 +691,14 @@ class Api:
                                 ok = False
                 except Exception as exc:
                     ok = False
-                    logs.append(f"[错误] 官方安装器执行失败：{type(exc).__name__}: {exc}")
+                    logs.append(tr(
+                        f"[错误] 官方安装器执行失败：{type(exc).__name__}: {exc}",
+                        f"[Error] Official installer failed: {type(exc).__name__}: {exc}",
+                    ))
 
         # 2) WorkBuddy：写 ~/.workbuddy/mcp.json
         if "workbuddy" in harnesses:
-            r = extra_agents.install_workbuddy(mcp_url)
+            r = extra_agents.install_workbuddy(mcp_url, lang=get_language())
             logs.append(("[WorkBuddy] " + r.get("message", "")))
             ok = ok and bool(r.get("ok"))
 
@@ -779,13 +850,14 @@ def start_tray(api: Api, window_ref: dict) -> bool:
         api.quit_app()
 
     menu = pystray.Menu(
-        pystray.MenuItem("打开 OpenViking 个人版", on_open, default=True),
-        pystray.MenuItem("打开 OpenViking 管理界面", on_studio),
+        pystray.MenuItem(lambda item: tr("打开 OpenViking 个人版", "Open OpenViking Personal"), on_open, default=True),
+        pystray.MenuItem(lambda item: tr("打开 OpenViking 管理界面", "Open OpenViking Studio"), on_studio),
         pystray.Menu.SEPARATOR,
-        pystray.MenuItem("重启服务", on_restart),
-        pystray.MenuItem("退出", on_exit),
+        pystray.MenuItem(lambda item: tr("重启服务", "Restart Service"), on_restart),
+        pystray.MenuItem(lambda item: tr("退出", "Quit"), on_exit),
     )
-    icon = pystray.Icon("openviking", make_image(), f"{APP_NAME} v{read_app_version()}", menu)
+    icon = pystray.Icon("openviking", make_image(), f"{app_name()} v{read_app_version()}", menu)
+    window_ref["tray_icon"] = icon
 
     def runner():
         # 延迟一点，等窗口初始化完成
@@ -802,6 +874,7 @@ def main() -> int:
     parser.add_argument("--headless", action="store_true", help="不创建窗口，仅启动服务")
     args = parser.parse_args()
     install_excepthooks()  # 未捕获的异常也沉淀到 error_log
+    init_desktop_language()
 
     if not args.headless and not acquire_single_instance():
         return 0  # 已有实例在运行，已通知其显示窗口
@@ -823,7 +896,7 @@ def main() -> int:
         return 0
 
     window = webview.create_window(
-        APP_NAME,
+        app_name(),
         url=html_path.as_uri(),
         js_api=api,
         width=1120,

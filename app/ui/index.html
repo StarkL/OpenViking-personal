@@ -31,6 +31,10 @@
   .rail .foot { margin-top: auto; padding: 12px 18px; border-top: 1px solid var(--hair); font-size: 11px; color: var(--ink-3); line-height: 1.7; }
   .rail .foot .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); margin-right: 5px; }
   .rail .foot .dot.on { background: var(--ok); }
+  .lang-switch { display: flex; gap: 4px; margin-top: 10px; }
+  .lang-switch button { flex: 1; font: inherit; font-size: 11px; padding: 3px 0; border: 1px solid var(--hair); background: var(--white); color: var(--ink-2); cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+  .lang-switch button:hover { background: #f3ffc4; border-color: var(--ink); color: var(--ink); }
+  .lang-switch button.active { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
 
   .main { flex: 1; min-width: 0; height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -206,18 +210,22 @@
 </head>
 <body>
   <aside class="rail">
-    <div class="logo">OpenViking<small>个人版 <span id="app-version"></span></small></div>
+    <div class="logo">OpenViking<small><span data-i18n="brand.edition">个人版</span> <span id="app-version"></span></small></div>
     <nav class="nav">
-      <button data-tab="overview" aria-current="page">概览</button>
-      <button data-tab="agents">智能体接入 <span class="n" id="nav-agents">0</span></button>
-      <button data-tab="settings">设置</button>
-      <button data-tab="logs">日志</button>
-      <button data-tab="guide">使用指南</button>
-      <button data-tab="changelog">更新日志</button>
+      <button data-tab="overview" aria-current="page"><span data-i18n="nav.overview">概览</span></button>
+      <button data-tab="agents"><span data-i18n="nav.agents">智能体接入</span> <span class="n" id="nav-agents">0</span></button>
+      <button data-tab="settings"><span data-i18n="nav.settings">设置</span></button>
+      <button data-tab="logs"><span data-i18n="nav.logs">日志</span></button>
+      <button data-tab="guide"><span data-i18n="nav.guide">使用指南</span></button>
+      <button data-tab="changelog"><span data-i18n="nav.changelog">更新日志</span></button>
     </nav>
     <div class="foot">
-      <div><span class="dot" id="foot-dot"></span><span id="foot-text">检查中…</span></div>
+      <div><span class="dot" id="foot-dot"></span><span id="foot-text" data-i18n="status.checking">检查中…</span></div>
       <div id="foot-extra"></div>
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="zh" class="active">中文</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
     </div>
   </aside>
 
@@ -225,57 +233,57 @@
     <!-- 老安装自动升级向量维度时的进度与结果 -->
     <div class="alert-banner upgrade-banner" id="upgrade-banner">
       <div id="upgrade-text"></div>
-      <button class="btn" id="btn-cancel-upgrade">取消等待</button>
+      <button class="btn" id="btn-cancel-upgrade" data-i18n="common.cancelWait">取消等待</button>
     </div>
     <!-- 概览 -->
     <section class="panel" data-panel="overview">
       <div class="head">
-        <h2>概览</h2>
-        <span class="sub">记忆库当前状态</span>
+        <h2 data-i18n="overview.title">概览</h2>
+        <span class="sub" data-i18n="overview.sub">记忆库当前状态</span>
         <span class="right">
-          <button class="btn" id="btn-studio-top">打开 OpenViking 管理界面 ↗</button>
+          <button class="btn" id="btn-studio-top" data-i18n="overview.openStudio">打开 OpenViking 管理界面 ↗</button>
         </span>
       </div>
       <div class="body">
         <div class="alert-banner stale-banner"></div>
         <div class="stat-grid">
-          <div class="stat"><div class="n" id="ov-memory">—</div><div class="l">条记忆</div></div>
-          <div class="stat"><div class="n" id="ov-agents">0</div><div class="l">个已接入智能体</div></div>
-          <div class="stat"><div class="n" id="ov-workspace">-</div><div class="l">数据目录</div></div>
-          <div class="stat"><div class="n" id="ov-status">-</div><div class="l">服务状态</div></div>
+          <div class="stat"><div class="n" id="ov-memory">—</div><div class="l" data-i18n="overview.statMemories">条记忆</div></div>
+          <div class="stat"><div class="n" id="ov-agents">0</div><div class="l" data-i18n="overview.statAgents">个已接入智能体</div></div>
+          <div class="stat"><div class="n" id="ov-workspace">-</div><div class="l" data-i18n="overview.statWorkspace">数据目录</div></div>
+          <div class="stat"><div class="n" id="ov-status">-</div><div class="l" data-i18n="overview.statStatus">服务状态</div></div>
         </div>
         <div class="card" style="margin-top:16px">
-          <div class="card-h">最近保存的记忆</div>
+          <div class="card-h" data-i18n="overview.recentTitle">最近保存的记忆</div>
           <div class="card-b" style="padding:0">
             <table>
-              <thead><tr><th>名称</th><th>摘要</th><th>时间</th></tr></thead>
-              <tbody id="ov-recent"><tr><td colspan="3" style="color:var(--ink-3)">加载中…</td></tr></tbody>
+              <thead><tr><th data-i18n="overview.colName">名称</th><th data-i18n="overview.colAbstract">摘要</th><th data-i18n="overview.colTime">时间</th></tr></thead>
+              <tbody id="ov-recent"><tr><td colspan="3" style="color:var(--ink-3)" data-i18n="common.loading">加载中…</td></tr></tbody>
             </table>
           </div>
         </div>
-        <div class="note">更完整的浏览、检索、编辑与文件树请点右上角「打开 OpenViking 管理界面」。</div>
+        <div class="note" data-i18n="overview.note">更完整的浏览、检索、编辑与文件树请点右上角「打开 OpenViking 管理界面」。</div>
       </div>
     </section>
 
     <!-- 智能体接入 -->
     <section class="panel" data-panel="agents" style="display:none">
       <div class="head">
-        <h2>智能体接入</h2>
-        <span class="sub">检测本机客户端并一键接入</span>
+        <h2 data-i18n="agents.title">智能体接入</h2>
+        <span class="sub" data-i18n="agents.sub">检测本机客户端并一键接入</span>
         <span class="right">
-          <button class="btn" id="btn-copy-prompt" title="复制一段提示词，粘贴给任意智能体，让它自己完成接入">复制接入提示词</button>
-          <button class="btn" id="btn-redetect">重新检测</button>
-          <button class="btn primary" id="btn-install-agents">一键接入选中智能体</button>
+          <button class="btn" id="btn-copy-prompt" data-i18n="agents.copyPrompt" data-i18n-title="agents.copyPromptTitle" title="复制一段提示词，粘贴给任意智能体，让它自己完成接入">复制接入提示词</button>
+          <button class="btn" id="btn-redetect" data-i18n="agents.redetect">重新检测</button>
+          <button class="btn primary" id="btn-install-agents" data-i18n="agents.installSelected">一键接入选中智能体</button>
         </span>
       </div>
       <div class="body">
         <div class="alert-banner stale-banner"></div>
         <div class="card" id="sec-agents">
-          <div class="card-h" id="agent-list-title">OpenViking 支持的客户端</div>
+          <div class="card-h" id="agent-list-title" data-i18n="agents.listTitle">OpenViking 支持的客户端</div>
           <div class="card-b" id="agent-list"></div>
         </div>
         <div class="result" id="install-result"></div>
-        <div class="note">
+        <div class="note" data-i18n-html="agents.noteHtml">
           <b>说明：</b>列表为 OpenViking 支持的全部客户端：本机检测到的可勾选，未检测到的置灰不可选（安装后点「重新检测」）。Claude Code / Codex / Copilot / DeepSeek Harness / Antigravity 等使用完整集成（Hook 或进程内插件 + MCP 自动召回与记录），接入 DeepSeek Harness 前请先从托盘退出应用；WorkBuddy 使用 HTTP MCP 接入，模型需主动调用工具。WorkBuddy 会为连接器写入信任记录，若其已打开请重启；如仍提示「首次连接需要信任确认」，在 WorkBuddy 的「连接器 → 自定义连接器」中对 openviking 点「信任」。<br>
           <b>一键接入没生效？</b>VS Code 内置的 Copilot 会话等客户端的配置位置不固定：点对应行右侧的「复制提示词」（或页头的「复制接入提示词」），粘贴到该智能体的对话里，让它自己完成接入（它做不到时，会告诉你手动添加的步骤）；完成后新开会话，确认它能调用 OpenViking 的工具。
         </div>
@@ -285,80 +293,80 @@
     <!-- 日志 -->
     <section class="panel" data-panel="logs" style="display:none">
       <div class="head">
-        <h2>日志</h2>
-        <span class="sub" id="log-meta">服务运行日志，排查问题时使用</span>
+        <h2 data-i18n="logs.title">日志</h2>
+        <span class="sub" id="log-meta" data-i18n="logs.serverMeta">服务运行日志，排查问题时使用</span>
         <span class="right">
           <span class="log-tabs" id="log-tabs">
-            <button class="btn active" data-source="server">服务日志</button>
-            <button class="btn" data-source="error">异常日志</button>
+            <button class="btn active" data-source="server" data-i18n="logs.tabServer">服务日志</button>
+            <button class="btn" data-source="error" data-i18n="logs.tabError">异常日志</button>
           </span>
-          <label class="log-auto"><input type="checkbox" id="log-auto" checked> 自动刷新</label>
-          <button class="btn" id="btn-log-refresh">刷新</button>
-          <button class="btn" id="btn-log-copy">复制</button>
-          <button class="btn" id="btn-log-open">打开日志目录</button>
+          <label class="log-auto"><input type="checkbox" id="log-auto" checked> <span data-i18n="logs.autoRefresh">自动刷新</span></label>
+          <button class="btn" id="btn-log-refresh" data-i18n="logs.refresh">刷新</button>
+          <button class="btn" id="btn-log-copy" data-i18n="logs.copy">复制</button>
+          <button class="btn" id="btn-log-open" data-i18n="logs.openDir">打开日志目录</button>
         </span>
       </div>
       <div class="body log-body">
-        <pre class="log-view" id="log-view">加载中…</pre>
+        <pre class="log-view" id="log-view" data-i18n="common.loading">加载中…</pre>
       </div>
     </section>
 
     <!-- 使用指南：正文由 scripts/build_guide.py 从 docs 手册生成 -->
     <section class="panel" data-panel="guide" style="display:none">
       <div class="head">
-        <h2>使用指南</h2>
-        <span class="sub">功能介绍与操作方式</span>
+        <h2 data-i18n="guide.title">使用指南</h2>
+        <span class="sub" data-i18n="guide.sub">功能介绍与操作方式</span>
         <span class="right">
-          <button class="btn" id="btn-tour">重新播放新手引导</button>
-          <button class="btn" id="btn-studio-guide">打开管理界面 ↗</button>
+          <button class="btn" id="btn-tour" data-i18n="guide.replayTour">重新播放新手引导</button>
+          <button class="btn" id="btn-studio-guide" data-i18n="guide.openStudio">打开管理界面 ↗</button>
         </span>
       </div>
-      <iframe class="guide-frame" src="guide/index.html" title="使用指南正文"></iframe>
+      <iframe class="guide-frame" id="guide-frame" src="guide/index.html" data-i18n-title="guide.frameTitle" title="使用指南正文"></iframe>
     </section>
 
     <!-- 更新日志 -->
     <section class="panel" data-panel="changelog" style="display:none">
       <div class="head">
-        <h2>更新日志</h2>
-        <span class="sub">每个版本改了什么</span>
+        <h2 data-i18n="changelog.title">更新日志</h2>
+        <span class="sub" data-i18n="changelog.sub">每个版本改了什么</span>
       </div>
-      <div class="body" id="changelog-list">加载中…</div>
+      <div class="body" id="changelog-list" data-i18n="common.loading">加载中…</div>
     </section>
 
     <!-- 设置 -->
     <section class="panel" data-panel="settings" style="display:none">
       <div class="head">
-        <h2>设置</h2>
-        <span class="sub">记忆存储、模型与运行参数</span>
+        <h2 data-i18n="settings.title">设置</h2>
+        <span class="sub" data-i18n="settings.sub">记忆存储、模型与运行参数</span>
         <span class="right"><span id="set-addr"></span></span>
       </div>
       <div class="body">
         <div class="alert-banner stale-banner"></div>
-        <div class="setup-banner" id="setup-banner" style="display:none">
+        <div class="setup-banner" id="setup-banner" style="display:none" data-i18n-html="settings.setupBannerHtml">
           <b>首次使用：</b>请先在「设置」页填写大模型的网关地址与 API Key（向量模型默认沿用，填写后失焦会自动保存），然后点击上方「启动」按钮启动服务。
         </div>
 
         <section class="set-group" id="sec-run">
-          <h3>运行</h3>
-          <p>服务是否在跑、监听哪个端口</p>
+          <h3 data-i18n="settings.runTitle">运行</h3>
+          <p data-i18n="settings.runSub">服务是否在跑、监听哪个端口</p>
           <div class="card set-rows">
             <div class="set-row">
-              <div class="set-lbl"><b>服务状态</b><small id="svc-text"></small></div>
+              <div class="set-lbl"><b data-i18n="settings.svcStatus">服务状态</b><small id="svc-text"></small></div>
               <div class="set-ctl">
-                <span class="pill" id="svc-pill">检查中</span>
+                <span class="pill" id="svc-pill" data-i18n="status.checkingShort">检查中</span>
                 <span class="actions">
-                  <button class="btn" id="btn-open-logs">打开日志目录</button>
-                  <button class="btn" id="btn-restart" style="display:none">重启</button>
-                  <button class="btn" id="btn-stop" style="display:none">停止</button>
-                  <button class="btn primary" id="btn-start">启动</button>
+                  <button class="btn" id="btn-open-logs" data-i18n="logs.openDir">打开日志目录</button>
+                  <button class="btn" id="btn-restart" style="display:none" data-i18n="settings.restart">重启</button>
+                  <button class="btn" id="btn-stop" style="display:none" data-i18n="settings.stop">停止</button>
+                  <button class="btn primary" id="btn-start" data-i18n="settings.start">启动</button>
                 </span>
               </div>
             </div>
             <div class="set-row">
-              <div class="set-lbl"><b>服务端口</b><small>默认 19330</small></div>
+              <div class="set-lbl"><b data-i18n="settings.port">服务端口</b><small data-i18n="settings.portDefault">默认 19330</small></div>
               <div class="set-ctl">
                 <input type="text" id="set-port" inputmode="numeric" style="max-width:140px">
-                <span class="hint">被占用或落入系统保留段（Hyper-V / WSL2 / Docker 常见）时启动自动顺延；端口变化后，已接入的智能体需要重新接入，不影响历史记忆。</span>
+                <span class="hint" data-i18n="settings.portHint">被占用或落入系统保留段（Hyper-V / WSL2 / Docker 常见）时启动自动顺延；端口变化后，已接入的智能体需要重新接入，不影响历史记忆。</span>
               </div>
             </div>
             <div class="result svc-log" id="svc-result"></div>
@@ -366,80 +374,80 @@
         </section>
 
         <section class="set-group" id="sec-model">
-          <h3>模型</h3>
-          <p>两个模型各自独立连接、各测各的；向量模型留空则沿用大模型</p>
+          <h3 data-i18n="settings.modelTitle">模型</h3>
+          <p data-i18n="settings.modelSub">两个模型各自独立连接、各测各的；向量模型留空则沿用大模型</p>
           <div class="set-two">
             <div class="card">
-              <div class="card-h">大模型 <span class="pill">摘要 · 记忆提取</span></div>
+              <div class="card-h"><span data-i18n="settings.llmCard">大模型</span> <span class="pill" data-i18n="settings.llmPill">摘要 · 记忆提取</span></div>
               <div class="card-b">
                 <div class="field">
-                  <div class="k">网关地址 <span class="d">OpenAI 兼容接口</span></div>
+                  <div class="k"><span data-i18n="settings.gateway">网关地址</span> <span class="d" data-i18n="settings.openaiCompat">OpenAI 兼容接口</span></div>
                   <input type="text" id="set-gateway" placeholder="https://api.example.com/v1">
                 </div>
                 <div class="field">
-                  <div class="k">API Key <span class="d">仅保存在本机</span></div>
-                  <input type="password" id="set-apikey" autocomplete="new-password" placeholder="粘贴网关的 API Key">
+                  <div class="k">API Key <span class="d" data-i18n="settings.localOnly">仅保存在本机</span></div>
+                  <input type="password" id="set-apikey" autocomplete="new-password" data-i18n-placeholder="settings.apiKeyPlaceholder" placeholder="粘贴网关的 API Key">
                 </div>
                 <div class="field">
-                  <div class="k">模型名称</div>
+                  <div class="k" data-i18n="settings.modelName">模型名称</div>
                   <input type="text" id="set-chat" value="deepseek-v4.1-flash">
                 </div>
-                <div class="set-test"><button class="btn" id="btn-test-chat">测试大模型</button></div>
+                <div class="set-test"><button class="btn" id="btn-test-chat" data-i18n="settings.testLlm">测试大模型</button></div>
                 <div class="result" id="test-result-chat"></div>
               </div>
             </div>
             <div class="card">
-              <div class="card-h">向量模型 <span class="pill">语义检索</span></div>
+              <div class="card-h"><span data-i18n="settings.embCard">向量模型</span> <span class="pill" data-i18n="settings.embPill">语义检索</span></div>
               <div class="card-b">
                 <div class="field">
-                  <div class="k">网关地址 <span class="d">留空则沿用大模型</span></div>
-                  <input type="text" id="set-emb-gateway" placeholder="留空则沿用大模型的网关地址">
+                  <div class="k"><span data-i18n="settings.gateway">网关地址</span> <span class="d" data-i18n="settings.inheritHint">留空则沿用大模型</span></div>
+                  <input type="text" id="set-emb-gateway" data-i18n-placeholder="settings.embGatewayPlaceholder" placeholder="留空则沿用大模型的网关地址">
                 </div>
                 <div class="field">
-                  <div class="k">API Key <span class="d">留空则沿用大模型</span></div>
-                  <input type="password" id="set-emb-apikey" autocomplete="new-password" placeholder="留空则沿用大模型的API Key">
+                  <div class="k">API Key <span class="d" data-i18n="settings.inheritHint">留空则沿用大模型</span></div>
+                  <input type="password" id="set-emb-apikey" autocomplete="new-password" data-i18n-placeholder="settings.embKeyPlaceholder" placeholder="留空则沿用大模型的API Key">
                 </div>
                 <div class="set-pair">
                   <div class="field">
-                    <div class="k">模型名称</div>
+                    <div class="k" data-i18n="settings.modelName">模型名称</div>
                     <input type="text" id="set-emb" value="text-embedding-3-large">
                   </div>
                   <div class="field">
-                    <div class="k">维度</div>
+                    <div class="k" data-i18n="settings.dimension">维度</div>
                     <input type="text" id="set-dim" value="1024">
                   </div>
                 </div>
-                <div class="set-test"><button class="btn" id="btn-test-emb">测试向量模型</button></div>
+                <div class="set-test"><button class="btn" id="btn-test-emb" data-i18n="settings.testEmb">测试向量模型</button></div>
                 <div class="result" id="test-result-emb"></div>
               </div>
             </div>
           </div>
-          <div class="hint" style="margin-top:10px">修改模型的网关、Key 或名称后，需重启服务才会生效；更换向量模型或维度时，服务会先停止、旧向量索引改名留档，之后请手动点「启动」，再到「数据」里点「重建索引」（数据越多耗时越长）。</div>
+          <div class="hint" style="margin-top:10px" data-i18n="settings.modelFootHint">修改模型的网关、Key 或名称后，需重启服务才会生效；更换向量模型或维度时，服务会先停止、旧向量索引改名留档，之后请手动点「启动」，再到「数据」里点「重建索引」（数据越多耗时越长）。</div>
           <div class="result" id="test-result"></div>
         </section>
 
         <section class="set-group">
-          <h3>数据</h3>
-          <p>记忆放在哪、怎么备份</p>
+          <h3 data-i18n="settings.dataTitle">数据</h3>
+          <p data-i18n="settings.dataSub">记忆放在哪、怎么备份</p>
           <div class="card set-rows">
             <div class="set-row">
-              <div class="set-lbl"><b>数据目录</b><small>记忆、文档、向量索引</small></div>
+              <div class="set-lbl"><b data-i18n="settings.workspace">数据目录</b><small data-i18n="settings.workspaceSub">记忆、文档、向量索引</small></div>
               <div class="set-ctl">
                 <input type="text" id="set-workspace" value="~/.openviking/data">
-                <button class="btn" id="btn-choose-workspace">选择目录…</button>
+                <button class="btn" id="btn-choose-workspace" data-i18n="settings.chooseDir">选择目录…</button>
               </div>
             </div>
-            <div class="hint set-note">修改后失焦自动保存：先停止服务，复制现有数据到新目录（旧目录保留作备份）；之后请手动点「启动」，用新目录运行服务。</div>
+            <div class="hint set-note" data-i18n="settings.workspaceHint">修改后失焦自动保存：先停止服务，复制现有数据到新目录（旧目录保留作备份）；之后请手动点「启动」，用新目录运行服务。</div>
             <div class="set-row">
-              <div class="set-lbl"><b>备份与恢复</b><small>备份包不含 API Key</small></div>
+              <div class="set-lbl"><b data-i18n="settings.backup">备份与恢复</b><small data-i18n="settings.backupSub">备份包不含 API Key</small></div>
               <div class="set-ctl">
-                <button class="btn" id="btn-export-backup">导出备份</button>
-                <button class="btn" id="btn-import-backup">导入恢复</button>
-                <button class="btn" id="btn-rebuild-index">重建索引</button>
-                <button class="btn" id="btn-cancel-reindex" style="display:none">取消等待</button>
+                <button class="btn" id="btn-export-backup" data-i18n="settings.exportBackup">导出备份</button>
+                <button class="btn" id="btn-import-backup" data-i18n="settings.importBackup">导入恢复</button>
+                <button class="btn" id="btn-rebuild-index" data-i18n="settings.rebuildIndex">重建索引</button>
+                <button class="btn" id="btn-cancel-reindex" style="display:none" data-i18n="common.cancelWait">取消等待</button>
               </div>
             </div>
-            <div class="hint set-note">导出和导入会短暂停止服务。导入前，原数据目录会改名保留，不会被删除；备份时的向量模型与当前不同，导入后会自动重建索引。「重建索引」用于检索异常时，按源数据重新生成全部向量（需要服务运行）。</div>
+            <div class="hint set-note" data-i18n="settings.backupHint">导出和导入会短暂停止服务。导入前，原数据目录会改名保留，不会被删除；备份时的向量模型与当前不同，导入后会自动重建索引。「重建索引」用于检索异常时，按源数据重新生成全部向量（需要服务运行）。</div>
             <progress class="reindex-bar" id="reindex-bar" style="display:none"></progress>
             <div class="result" id="data-result"></div>
           </div>
@@ -455,16 +463,16 @@
     <div class="tour-pop-h"><span id="tour-no"></span><span class="tour-dots" id="tour-dots"></span></div>
     <div class="tour-pop-b"><h4 id="tour-title"></h4><p id="tour-text"></p><div class="tour-todo" id="tour-todo"></div></div>
     <div class="tour-pop-f">
-      <button class="tour-skip" id="tour-skip">跳过引导</button>
-      <button class="btn" id="tour-prev">上一步</button>
-      <button class="btn primary" id="tour-next">下一步</button>
+      <button class="tour-skip" id="tour-skip" data-i18n="tour.skip">跳过引导</button>
+      <button class="btn" id="tour-prev" data-i18n="tour.prev">上一步</button>
+      <button class="btn primary" id="tour-next" data-i18n="tour.next">下一步</button>
     </div>
   </div>
   <div class="tour-done" id="tour-done">
-    <div class="ic">✓</div><h2>全部就绪</h2>
+    <div class="ic">✓</div><h2 data-i18n="tour.doneTitle">全部就绪</h2>
     <p id="tour-done-text"></p>
-    <div class="tip"><b>最后一步：</b>回到你的智能体，<b>新开一个会话</b>，它就会带着 OpenViking 的记忆开工了。已经打开的会话需要重开才生效。</div>
-    <button class="btn primary" id="tour-finish">开始使用</button>
+    <div class="tip" data-i18n-html="tour.doneTipHtml"><b>最后一步：</b>回到你的智能体，<b>新开一个会话</b>，它就会带着 OpenViking 的记忆开工了。已经打开的会话需要重开才生效。</div>
+    <button class="btn primary" id="tour-finish" data-i18n="tour.finish">开始使用</button>
   </div>
 
 <script>
@@ -472,9 +480,492 @@
   let api = null;
   let detectedAgents = [];
   let lastConfigured = false;
+  let currentLang = 'zh';
   const EMBEDDING_FIELD_IDS = ['set-emb', 'set-dim'];
-  // 后端拒绝非英文数据目录时的错误文案关键字（server_manager.check_workspace_ascii），用于弹窗提示
-  const WORKSPACE_NON_ASCII_HINT = '非英文字符';
+  // 后端拒绝非英文数据目录时的错误文案关键字，用于弹窗提示
+  const WORKSPACE_NON_ASCII_HINTS = ['非英文字符', 'non-ASCII'];
+
+  const I18N = {
+    zh: {
+      'app.title': 'OpenViking 个人版',
+      'brand.edition': '个人版',
+      'nav.overview': '概览',
+      'nav.agents': '智能体接入',
+      'nav.settings': '设置',
+      'nav.logs': '日志',
+      'nav.guide': '使用指南',
+      'nav.changelog': '更新日志',
+      'common.loading': '加载中…',
+      'common.cancelWait': '取消等待',
+      'status.checking': '检查中…',
+      'status.checkingShort': '检查中',
+      'status.running': '运行中',
+      'status.starting': '启动中',
+      'status.stopped': '未运行',
+      'status.startingHint': '首次启动较慢，请耐心等待',
+      'status.footRunning': '服务运行中 · {host}:{port}',
+      'status.footState': '服务{state}',
+      'status.botRunning': 'VikingBot 运行中',
+      'status.svcBotLine': 'VikingBot {botState} · 端口 {port}',
+      'status.botEnabled': '已启用',
+      'status.botDisabled': '未启用',
+      'overview.title': '概览',
+      'overview.sub': '记忆库当前状态',
+      'overview.openStudio': '打开 OpenViking 管理界面 ↗',
+      'overview.statMemories': '条记忆',
+      'overview.statAgents': '个已接入智能体',
+      'overview.statWorkspace': '数据目录',
+      'overview.statStatus': '服务状态',
+      'overview.workspaceSet': '已设置',
+      'overview.recentTitle': '最近保存的记忆',
+      'overview.colName': '名称',
+      'overview.colAbstract': '摘要',
+      'overview.colTime': '时间',
+      'overview.emptyMemories': '暂无记忆',
+      'overview.note': '更完整的浏览、检索、编辑与文件树请点右上角「打开 OpenViking 管理界面」。',
+      'agents.title': '智能体接入',
+      'agents.sub': '检测本机客户端并一键接入',
+      'agents.copyPrompt': '复制接入提示词',
+      'agents.copyPromptTitle': '复制一段提示词，粘贴给任意智能体，让它自己完成接入',
+      'agents.redetect': '重新检测',
+      'agents.installSelected': '一键接入选中智能体',
+      'agents.listTitle': 'OpenViking 支持的客户端',
+      'agents.listTitleCount': 'OpenViking 支持的客户端（本机检测到 {detected} / 共 {total}）',
+      'agents.detected': '本机已检测到',
+      'agents.detectedVia': '本机已检测到：{via}',
+      'agents.notDetected': '本机未检测到，无法勾选',
+      'agents.connNone': '未接入',
+      'agents.connFull': '已接入（完整集成）',
+      'agents.connMcp': '已接入（仅MCP）',
+      'agents.rowCopyPrompt': '复制提示词',
+      'agents.rowCopyPromptTitle': '复制接入提示词，粘贴给 {name} 让它自己完成接入',
+      'agents.selectFirst': '请先勾选要接入的智能体',
+      'agents.installing': '正在接入，请稍候…',
+      'agents.done': '完成',
+      'agents.failed': '失败',
+      'agents.installFailed': '接入失败：{err}',
+      'agents.promptFailed': '生成提示词失败：{err}',
+      'agents.promptCopying': '正在复制「{name}」的接入提示词…',
+      'agents.promptCopied': '已复制「{name}」的接入提示词。请粘贴到该智能体的对话里，让它自己完成接入；完成后新开会话验证。',
+      'agents.promptManual': '自动复制失败，请手动选中下方内容复制，粘贴给「{name}」：',
+      'agents.noteHtml': '<b>说明：</b>列表为 OpenViking 支持的全部客户端：本机检测到的可勾选，未检测到的置灰不可选（安装后点「重新检测」）。Claude Code / Codex / Copilot / DeepSeek Harness / Antigravity 等使用完整集成（Hook 或进程内插件 + MCP 自动召回与记录），接入 DeepSeek Harness 前请先从托盘退出应用；WorkBuddy 使用 HTTP MCP 接入，模型需主动调用工具。WorkBuddy 会为连接器写入信任记录，若其已打开请重启；如仍提示「首次连接需要信任确认」，在 WorkBuddy 的「连接器 → 自定义连接器」中对 openviking 点「信任」。<br><b>一键接入没生效？</b>VS Code 内置的 Copilot 会话等客户端的配置位置不固定：点对应行右侧的「复制提示词」（或页头的「复制接入提示词」），粘贴到该智能体的对话里，让它自己完成接入（它做不到时，会告诉你手动添加的步骤）；完成后新开会话，确认它能调用 OpenViking 的工具。',
+      'stale.bannerHtml': '<b>服务地址已变化，需要重新接入智能体：</b><br>{lines}<br>请到「智能体接入」页点击「一键接入选中智能体」。这不影响历史记忆，也不影响各智能体的其他功能。<br><button class="btn" data-goto-agents="1">前往重新接入</button>',
+      'stale.line': '{name}（当前指向 {found}）',
+      'logs.title': '日志',
+      'logs.serverMeta': '服务运行日志，排查问题时使用',
+      'logs.errorMeta': '运行异常日志，遇到问题时把它发给开发者',
+      'logs.tabServer': '服务日志',
+      'logs.tabError': '异常日志',
+      'logs.autoRefresh': '自动刷新',
+      'logs.refresh': '刷新',
+      'logs.copy': '复制',
+      'logs.openDir': '打开日志目录',
+      'logs.readFailed': '读取日志失败：{err}',
+      'logs.metaDetail': '{path}（{kb} KB{trunc}）',
+      'logs.metaTruncated': '，仅显示最近部分',
+      'logs.pausedSelecting': '，选中文字时暂停刷新',
+      'logs.emptyError': '暂无异常记录：程序运行中遇到异常时会自动记录到这里。',
+      'logs.emptyServer': '暂无日志：服务启动后会在这里显示。',
+      'logs.copied': '已复制到剪贴板',
+      'logs.copyFailed': '复制失败，请选中日志后按 Ctrl+C',
+      'guide.title': '使用指南',
+      'guide.sub': '功能介绍与操作方式',
+      'guide.replayTour': '重新播放新手引导',
+      'guide.openStudio': '打开管理界面 ↗',
+      'guide.frameTitle': '使用指南正文',
+      'changelog.title': '更新日志',
+      'changelog.sub': '每个版本改了什么',
+      'changelog.empty': '暂无更新日志。',
+      'changelog.current': '当前版本',
+      'settings.title': '设置',
+      'settings.sub': '记忆存储、模型与运行参数',
+      'settings.setupBannerHtml': '<b>首次使用：</b>请先在「设置」页填写大模型的网关地址与 API Key（向量模型默认沿用，填写后失焦会自动保存），然后点击上方「启动」按钮启动服务。',
+      'settings.runTitle': '运行',
+      'settings.runSub': '服务是否在跑、监听哪个端口',
+      'settings.svcStatus': '服务状态',
+      'settings.restart': '重启',
+      'settings.stop': '停止',
+      'settings.start': '启动',
+      'settings.port': '服务端口',
+      'settings.portDefault': '默认 19330',
+      'settings.portHint': '被占用或落入系统保留段（Hyper-V / WSL2 / Docker 常见）时启动自动顺延；端口变化后，已接入的智能体需要重新接入，不影响历史记忆。',
+      'settings.modelTitle': '模型',
+      'settings.modelSub': '两个模型各自独立连接、各测各的；向量模型留空则沿用大模型',
+      'settings.llmCard': '大模型',
+      'settings.llmPill': '摘要 · 记忆提取',
+      'settings.embCard': '向量模型',
+      'settings.embPill': '语义检索',
+      'settings.gateway': '网关地址',
+      'settings.openaiCompat': 'OpenAI 兼容接口',
+      'settings.localOnly': '仅保存在本机',
+      'settings.apiKeyPlaceholder': '粘贴网关的 API Key',
+      'settings.apiKeySetPlaceholder': '已配置（留空则不修改）',
+      'settings.inheritHint': '留空则沿用大模型',
+      'settings.embGatewayPlaceholder': '留空则沿用大模型的网关地址',
+      'settings.embKeyPlaceholder': '留空则沿用大模型的API Key',
+      'settings.embKeySetPlaceholder': '已单独配置（留空则不修改）',
+      'settings.modelName': '模型名称',
+      'settings.dimension': '维度',
+      'settings.testLlm': '测试大模型',
+      'settings.testEmb': '测试向量模型',
+      'settings.modelFootHint': '修改模型的网关、Key 或名称后，需重启服务才会生效；更换向量模型或维度时，服务会先停止、旧向量索引改名留档，之后请手动点「启动」，再到「数据」里点「重建索引」（数据越多耗时越长）。',
+      'settings.dataTitle': '数据',
+      'settings.dataSub': '记忆放在哪、怎么备份',
+      'settings.workspace': '数据目录',
+      'settings.workspaceSub': '记忆、文档、向量索引',
+      'settings.chooseDir': '选择目录…',
+      'settings.migrating': '正在迁移…',
+      'settings.workspaceHint': '修改后失焦自动保存：先停止服务，复制现有数据到新目录（旧目录保留作备份）；之后请手动点「启动」，用新目录运行服务。',
+      'settings.backup': '备份与恢复',
+      'settings.backupSub': '备份包不含 API Key',
+      'settings.exportBackup': '导出备份',
+      'settings.importBackup': '导入恢复',
+      'settings.rebuildIndex': '重建索引',
+      'settings.backupHint': '导出和导入会短暂停止服务。导入前，原数据目录会改名保留，不会被删除；备份时的向量模型与当前不同，导入后会自动重建索引。「重建索引」用于检索异常时，按源数据重新生成全部向量（需要服务运行）。',
+      'svc.actionStart': '启动',
+      'svc.actionStop': '停止',
+      'svc.actionRestart': '重启',
+      'svc.startingProgress': '正在{action}服务，请稍候…{hint}（可能需要几分钟）。',
+      'svc.stoppingProgress': '正在停止服务，请稍候…',
+      'svc.actionFailed': '{action}服务失败：{err}',
+      'svc.busy': '另一项操作正在进行，请稍后再试',
+      'svc.failedFallback': '服务{action}失败',
+      'svc.recentLog': '\n\n最近日志：\n{tail}',
+      'svc.portChanged': '服务已{action}。端口 {old} 不可用（被占用或被系统保留），已自动改用 {new}。',
+      'svc.stopped': '服务已停止。',
+      'svc.done': '服务已{action}。',
+      'svc.stoppedBySettings': '因设置变更，服务已停止。请手动点击「启动」。',
+      'save.confirmEmbedding': '更换向量模型/维度为「{model} / {dim}」需要重建向量索引：\n服务会先停止，旧索引改名留档；之后请手动点「启动」，再点「重建索引」，数据越多耗时越长。\n\n确定更换吗？',
+      'save.archiving': '正在停止服务并留档旧向量索引，请稍候…',
+      'save.migrating': '正在停止服务并迁移数据，请稍候…',
+      'save.saving': '正在保存，请稍候…',
+      'save.failed': '保存失败：{err}',
+      'save.confirmSyncDim': '{err}\n\n是否把向量维度同步为实测的 {dim} 并重新保存？',
+      'save.migratedStart': '{msg}。请点击「启动」，用新目录运行服务。',
+      'save.archivedFallback': '旧向量索引已留档。',
+      'save.portChanged': '服务端口已改为 {new}（原 {old}）。',
+      'save.needsRestart': '设置已保存。模型的网关地址、API Key 或模型名已变更，需点击上方「重启」后才会生效。',
+      'save.saved': '设置已保存。',
+      'save.chooseDirFailed': '选择目录失败：{err}',
+      'test.needLlmChat': '请填写大模型的网关地址和 API Key',
+      'test.needLlmEmb': '向量模型留空时沿用大模型，请先填写大模型的网关地址和 API Key',
+      'test.testing': '连接测试中…',
+      'test.failed': '连接测试失败',
+      'test.shortenedOk': '✓ 连接成功（模型返回 {actual} 维，将缩短为 {wanted} 维使用）',
+      'test.dimMismatch': '✗ 实测返回 {actual} 维，与填写的向量维度 {wanted} 不一致，保存会被拒绝。',
+      'test.confirmSyncDim': '实测返回 {actual} 维，与填写的向量维度 {wanted} 不一致。\n\n是否把向量维度同步为 {actual}？',
+      'test.syncedOk': '✓ 已同步向量维度为 {actual}（连接成功）',
+      'test.error': '✗ 连接测试失败：{err}',
+      'data.failed': '操作失败：{err}',
+      'data.rebuilt': '向量索引已重建。',
+      'data.rebuildFailed': '重建索引失败',
+      'data.exporting': '正在导出备份，请稍候…',
+      'data.cancelled': '已取消。',
+      'data.exportFailed': '导出失败：{err}',
+      'data.unknownError': '未知错误',
+      'data.exported': '导出完成：{path}\n共 {files} 个文件，{mb} MB。',
+      'data.confirmImport': '导入会用备份替换当前全部记忆数据。\n当前数据目录会先改名保留，不会被删除。\n导入期间服务会短暂停止。\n\n继续吗？',
+      'data.chooseImport': '请选择要导入的备份文件…',
+      'data.importFailed': '导入失败：{err}',
+      'data.keptPrevious': '\n原数据已保留在：{path}',
+      'data.restartFailed': '\n服务未能自动启动，请到上方点击「启动」。',
+      'data.imported': '导入完成，共恢复 {files} 个文件。',
+      'data.confirmRebuild': '将按源数据重新生成全部向量索引，数据越多耗时越长，期间检索结果可能不完整。\n\n继续吗？',
+      'data.rebuilding': '正在重建索引，请稍候…',
+      'upgrade.running': '正在把向量维度升级为 1024 并重建索引，请勿退出：{msg}',
+      'tour.skip': '跳过引导',
+      'tour.prev': '上一步',
+      'tour.next': '下一步',
+      'tour.doneTitle': '全部就绪',
+      'tour.doneTipHtml': '<b>最后一步：</b>回到你的智能体，<b>新开一个会话</b>，它就会带着 OpenViking 的记忆开工了。已经打开的会话需要重开才生效。',
+      'tour.finish': '开始使用',
+      'tour.stepCounter': '第 {cur} 步 / {total}',
+      'tour.s1Title': '连上【大模型】和【向量模型】',
+      'tour.s1Text': '请填写大模型网关地址（OpenAI 兼容接口）与 API Key（向量模型默认沿用大模型），然后两个模型各点一次测试。',
+      'tour.s1Done': '✓ 两个模型都已测试通过',
+      'tour.s1Todo': '请点「测试大模型」「测试向量模型」（大模型 {chat} · 向量 {emb}）',
+      'tour.pending': '待测',
+      'tour.s2Title': '接入你用的智能体',
+      'tour.s2Text': '本机检测到的客户端已默认勾选，没检测到的灰着。确认后点右上角「一键接入选中智能体」。',
+      'tour.s2Done': '✓ 接入完成',
+      'tour.s2Todo': '建议点「一键接入选中智能体」；本机没有可接入的客户端也可以直接点「下一步」，之后随时再接入。',
+      'tour.s3Title': '启动服务',
+      'tour.s3Text': '服务只在本机运行，关闭窗口会缩到托盘继续工作。',
+      'tour.s3Done': '✓ 服务已启动',
+      'tour.s3Todo': '请点「启动」；启动失败会在下方显示日志，修正后重试。',
+      'tour.doneModelsOk': '大模型与向量模型连接正常',
+      'tour.doneModelsPending': '模型尚未测试通过（可在「设置」页测试）',
+      'tour.doneAgentsOk': '智能体已接入',
+      'tour.doneAgentsPending': '智能体暂未接入（可随时到「智能体接入」页接入）',
+      'tour.doneSvcOk': '服务正在本机运行',
+      'tour.doneSvcPending': '服务尚未运行',
+      'tour.joiner': '，',
+      'tour.period': '。',
+    },
+    en: {
+      'app.title': 'OpenViking Personal',
+      'brand.edition': 'Personal',
+      'nav.overview': 'Overview',
+      'nav.agents': 'Agents',
+      'nav.settings': 'Settings',
+      'nav.logs': 'Logs',
+      'nav.guide': 'Guide',
+      'nav.changelog': 'Changelog',
+      'common.loading': 'Loading...',
+      'common.cancelWait': 'Stop Waiting',
+      'status.checking': 'Checking...',
+      'status.checkingShort': 'Checking',
+      'status.running': 'Running',
+      'status.starting': 'Starting',
+      'status.stopped': 'Stopped',
+      'status.startingHint': 'First launch may take a moment, please wait',
+      'status.footRunning': 'Running · {host}:{port}',
+      'status.footState': 'Service {state}',
+      'status.botRunning': 'VikingBot running',
+      'status.svcBotLine': 'VikingBot {botState} · Port {port}',
+      'status.botEnabled': 'enabled',
+      'status.botDisabled': 'disabled',
+      'overview.title': 'Overview',
+      'overview.sub': 'Current memory store status',
+      'overview.openStudio': 'Open OpenViking Studio ↗',
+      'overview.statMemories': 'Memories',
+      'overview.statAgents': 'Detected Agents',
+      'overview.statWorkspace': 'Data Directory',
+      'overview.statStatus': 'Service Status',
+      'overview.workspaceSet': 'Configured',
+      'overview.recentTitle': 'Recent Memories',
+      'overview.colName': 'Name',
+      'overview.colAbstract': 'Summary',
+      'overview.colTime': 'Updated',
+      'overview.emptyMemories': 'No memories yet',
+      'overview.note': 'For full browsing, semantic search, editing, and file tree, click "Open OpenViking Studio" at the top right.',
+      'agents.title': 'Agents',
+      'agents.sub': 'Detect local AI clients and connect in one click',
+      'agents.copyPrompt': 'Copy Setup Prompt',
+      'agents.copyPromptTitle': 'Copy a prompt and paste it into any agent so it can connect itself',
+      'agents.redetect': 'Re-detect',
+      'agents.installSelected': 'Connect Selected',
+      'agents.listTitle': 'Supported OpenViking Clients',
+      'agents.listTitleCount': 'Supported OpenViking Clients (Detected {detected} / {total})',
+      'agents.detected': 'Detected locally',
+      'agents.detectedVia': 'Detected: {via}',
+      'agents.notDetected': 'Not detected on this machine',
+      'agents.connNone': 'Not Connected',
+      'agents.connFull': 'Connected (Full)',
+      'agents.connMcp': 'Connected (MCP Only)',
+      'agents.rowCopyPrompt': 'Copy Prompt',
+      'agents.rowCopyPromptTitle': 'Copy setup prompt and paste it into {name} to connect automatically',
+      'agents.selectFirst': 'Please select at least one agent to connect.',
+      'agents.installing': 'Connecting selected agents, please wait...',
+      'agents.done': 'Done',
+      'agents.failed': 'Failed',
+      'agents.installFailed': 'Integration failed: {err}',
+      'agents.promptFailed': 'Failed to generate prompt: {err}',
+      'agents.promptCopying': 'Copying setup prompt for "{name}"...',
+      'agents.promptCopied': 'Copied setup prompt for "{name}". Paste it into that agent chat to let it connect itself, then start a new session to verify.',
+      'agents.promptManual': 'Auto-copy failed. Please manually copy the prompt below and paste it into "{name}":',
+      'agents.noteHtml': '<b>Notes:</b> All OpenViking-supported clients are listed above. Detected clients can be checked; undetected ones are grayed out (click "Re-detect" after installing). Claude Code, Codex, Copilot, DeepSeek Harness, Antigravity, etc. use Full Integration (hooks/plugins + MCP for automatic recall & save); quit DeepSeek Harness from the tray before connecting. WorkBuddy uses HTTP MCP and registers a trust record automatically — restart WorkBuddy if it is open, or click Trust under Connectors → Custom Connectors if prompted.<br><b>One-click connect did not apply?</b> For clients with variable config paths (such as VS Code Copilot Chat), click "Copy Prompt" on that row (or "Copy Setup Prompt" above) and paste it into the agent chat so it can configure itself, then open a new session to verify.',
+      'stale.bannerHtml': '<b>Server address changed — please reconnect agents:</b><br>{lines}<br>Go to the "Agents" tab and click "Connect Selected". Existing memories and other client features are unaffected.<br><button class="btn" data-goto-agents="1">Go to Agents</button>',
+      'stale.line': '{name} (currently points to {found})',
+      'logs.title': 'Logs',
+      'logs.serverMeta': 'Server runtime logs for troubleshooting',
+      'logs.errorMeta': 'Application error log (secrets redacted) for bug reports',
+      'logs.tabServer': 'Server Log',
+      'logs.tabError': 'Error Log',
+      'logs.autoRefresh': 'Auto-refresh',
+      'logs.refresh': 'Refresh',
+      'logs.copy': 'Copy',
+      'logs.openDir': 'Open Log Folder',
+      'logs.readFailed': 'Failed to read log: {err}',
+      'logs.metaDetail': '{path} ({kb} KB{trunc})',
+      'logs.metaTruncated': ', showing latest tail only',
+      'logs.pausedSelecting': ', paused while selecting text',
+      'logs.emptyError': 'No errors recorded yet. Unhandled exceptions will be logged here automatically.',
+      'logs.emptyServer': 'No logs yet. Output will appear here after the service starts.',
+      'logs.copied': 'Copied to clipboard',
+      'logs.copyFailed': 'Copy failed. Select the log text and press Ctrl+C.',
+      'guide.title': 'User Guide',
+      'guide.sub': 'Features and walkthrough',
+      'guide.replayTour': 'Replay Onboarding',
+      'guide.openStudio': 'Open Studio ↗',
+      'guide.frameTitle': 'User Guide Content',
+      'changelog.title': 'Changelog',
+      'changelog.sub': 'What changed in each version',
+      'changelog.empty': 'No changelog entries available.',
+      'changelog.current': 'Current',
+      'settings.title': 'Settings',
+      'settings.sub': 'Storage, models, and runtime options',
+      'settings.setupBannerHtml': '<b>First-time setup:</b> Enter your LLM Gateway URL and API Key below (Embedding inherits them by default; fields auto-save on blur), then click "Start" above.',
+      'settings.runTitle': 'Runtime',
+      'settings.runSub': 'Service status and listening port',
+      'settings.svcStatus': 'Service Status',
+      'settings.restart': 'Restart',
+      'settings.stop': 'Stop',
+      'settings.start': 'Start',
+      'settings.port': 'Service Port',
+      'settings.portDefault': 'Default 19330',
+      'settings.portHint': 'Automatically picks the next free port if occupied or reserved by Windows (Hyper-V / WSL2 / Docker). Reconnect agents if the port changes; existing memories are preserved.',
+      'settings.modelTitle': 'Models',
+      'settings.modelSub': 'Each model connects and tests independently; leave Embedding blank to inherit LLM settings',
+      'settings.llmCard': 'LLM',
+      'settings.llmPill': 'Summary · Memory Extraction',
+      'settings.embCard': 'Embedding Model',
+      'settings.embPill': 'Semantic Search',
+      'settings.gateway': 'Gateway URL',
+      'settings.openaiCompat': 'OpenAI-compatible API',
+      'settings.localOnly': 'Stored locally only',
+      'settings.apiKeyPlaceholder': 'Paste your gateway API Key',
+      'settings.apiKeySetPlaceholder': 'Configured (leave blank to keep)',
+      'settings.inheritHint': 'Leave blank to inherit LLM',
+      'settings.embGatewayPlaceholder': 'Leave blank to inherit LLM gateway URL',
+      'settings.embKeyPlaceholder': 'Leave blank to inherit LLM API Key',
+      'settings.embKeySetPlaceholder': 'Configured separately (leave blank to keep)',
+      'settings.modelName': 'Model Name',
+      'settings.dimension': 'Dims',
+      'settings.testLlm': 'Test LLM',
+      'settings.testEmb': 'Test Embedding',
+      'settings.modelFootHint': 'Restart the service after changing gateway, API Key, or model names. Changing the embedding model or dimensions stops the service and archives the old vector index; click Start and then Rebuild Index under Data.',
+      'settings.dataTitle': 'Data',
+      'settings.dataSub': 'Storage location and backups',
+      'settings.workspace': 'Data Directory',
+      'settings.workspaceSub': 'Memories, docs, vector index',
+      'settings.chooseDir': 'Browse...',
+      'settings.migrating': 'Migrating...',
+      'settings.workspaceHint': 'Auto-saves on blur: stops the service and copies existing data to the new directory (the old directory is kept as backup). Click Start afterwards to run with the new path.',
+      'settings.backup': 'Backup & Restore',
+      'settings.backupSub': 'API Keys are excluded',
+      'settings.exportBackup': 'Export Backup',
+      'settings.importBackup': 'Import Backup',
+      'settings.rebuildIndex': 'Rebuild Index',
+      'settings.backupHint': 'Export and import briefly stop the service. Before importing, the current data directory is renamed and kept. If the backup used a different embedding model, vectors are rebuilt automatically. Use "Rebuild Index" to regenerate all vectors from source data while the service is running.',
+      'svc.actionStart': 'Start',
+      'svc.actionStop': 'Stop',
+      'svc.actionRestart': 'Restart',
+      'svc.startingProgress': '{action}ing service, please wait... {hint} (may take a few minutes).',
+      'svc.stoppingProgress': 'Stopping service, please wait...',
+      'svc.actionFailed': '{action} failed: {err}',
+      'svc.busy': 'Another operation is in progress. Please try again later.',
+      'svc.failedFallback': 'Service {action} failed',
+      'svc.recentLog': '\n\nRecent log:\n{tail}',
+      'svc.portChanged': 'Service ready. Port {old} was unavailable, switched automatically to {new}.',
+      'svc.stopped': 'Service stopped.',
+      'svc.done': 'Service {action} succeeded.',
+      'svc.stoppedBySettings': 'Service stopped due to settings changes. Click Start when ready.',
+      'save.confirmEmbedding': 'Changing embedding model/dimension to "{model} / {dim}" requires rebuilding the vector index:\nThe service will stop and archive the old index. Afterwards, click Start and then Rebuild Index.\n\nContinue?',
+      'save.archiving': 'Stopping service and archiving old vector index...',
+      'save.migrating': 'Stopping service and migrating data...',
+      'save.saving': 'Saving settings...',
+      'save.failed': 'Save failed: {err}',
+      'save.confirmSyncDim': '{err}\n\nSync Dimension to the detected value ({dim}) and save again?',
+      'save.migratedStart': '{msg}. Click Start to run with the new data directory.',
+      'save.archivedFallback': 'Old vector index archived.',
+      'save.portChanged': 'Service port changed to {new} (was {old}).',
+      'save.needsRestart': 'Settings saved. Click Restart above for model/gateway/key changes to take effect.',
+      'save.saved': 'Settings saved.',
+      'save.chooseDirFailed': 'Failed to select directory: {err}',
+      'test.needLlmChat': 'Please enter the LLM Gateway URL and API Key.',
+      'test.needLlmEmb': 'Embedding inherits LLM settings when blank — please fill in the LLM Gateway URL and API Key first.',
+      'test.testing': 'Testing connection...',
+      'test.failed': 'Connection test failed',
+      'test.shortenedOk': '✓ Connected (model returns {actual} dims, will be truncated to {wanted})',
+      'test.dimMismatch': '✗ Model returned {actual} dims, which does not match configured {wanted}. Save will be rejected.',
+      'test.confirmSyncDim': 'Model returned {actual} dims, while Dimension is set to {wanted}.\n\nUpdate Dimension to {actual}?',
+      'test.syncedOk': '✓ Dimension synced to {actual} (connected)',
+      'test.error': '✗ Connection test failed: {err}',
+      'data.failed': 'Operation failed: {err}',
+      'data.rebuilt': 'Vector index rebuilt.',
+      'data.rebuildFailed': 'Reindex failed',
+      'data.exporting': 'Exporting backup, please wait...',
+      'data.cancelled': 'Cancelled.',
+      'data.exportFailed': 'Export failed: {err}',
+      'data.unknownError': 'Unknown error',
+      'data.exported': 'Export complete: {path}\n{files} files, {mb} MB.',
+      'data.confirmImport': 'Importing will replace your current memory data with the backup.\nYour current data directory will be renamed and preserved.\nThe service will briefly stop during import.\n\nContinue?',
+      'data.chooseImport': 'Select a backup file to import...',
+      'data.importFailed': 'Import failed: {err}',
+      'data.keptPrevious': '\nPrevious data kept at: {path}',
+      'data.restartFailed': '\nService could not auto-start. Please click Start above.',
+      'data.imported': 'Import complete ({files} files restored).',
+      'data.confirmRebuild': 'This will regenerate all vector embeddings from source data. Search results may be incomplete while running.\n\nContinue?',
+      'data.rebuilding': 'Rebuilding vector index, please wait...',
+      'upgrade.running': 'Upgrading vector dimension to 1024 and rebuilding index — do not quit: {msg}',
+      'tour.skip': 'Skip Tour',
+      'tour.prev': 'Back',
+      'tour.next': 'Next',
+      'tour.doneTitle': 'All Set',
+      'tour.doneTipHtml': '<b>Final step:</b> Return to your AI agent and <b>open a new session</b> so it starts with OpenViking memory active. Existing sessions need to be reopened.',
+      'tour.finish': 'Get Started',
+      'tour.stepCounter': 'Step {cur} / {total}',
+      'tour.s1Title': 'Connect LLM & Embedding Models',
+      'tour.s1Text': 'Enter your OpenAI-compatible LLM Gateway URL and API Key (Embedding inherits them by default), then test both models.',
+      'tour.s1Done': '✓ Both models tested successfully',
+      'tour.s1Todo': 'Click "Test LLM" and "Test Embedding" (LLM {chat} · Embedding {emb})',
+      'tour.pending': 'pending',
+      'tour.s2Title': 'Connect Your Agents',
+      'tour.s2Text': 'Detected clients on this machine are pre-selected. Click "Connect Selected" at the top right.',
+      'tour.s2Done': '✓ Agents connected',
+      'tour.s2Todo': 'Click "Connect Selected", or click "Next" to skip if no client is installed yet — you can connect anytime later.',
+      'tour.s3Title': 'Start Service',
+      'tour.s3Text': 'The service runs locally only. Closing this window minimizes it to the system tray.',
+      'tour.s3Done': '✓ Service is running',
+      'tour.s3Todo': 'Click "Start". If startup fails, logs will appear below so you can fix and retry.',
+      'tour.doneModelsOk': 'LLM and embedding models connected',
+      'tour.doneModelsPending': 'Models not tested yet (test in Settings)',
+      'tour.doneAgentsOk': 'Agents connected',
+      'tour.doneAgentsPending': 'No agents connected yet (connect anytime in Agents)',
+      'tour.doneSvcOk': 'Service is running locally',
+      'tour.doneSvcPending': 'Service is not running yet',
+      'tour.joiner': '; ',
+      'tour.period': '.',
+    },
+  };
+
+  function t(key, vars) {
+    const dict = I18N[currentLang] || I18N.zh;
+    let text = dict[key] ?? I18N.zh[key] ?? key;
+    if (vars) {
+      Object.entries(vars).forEach(([k, v]) => { text = text.replaceAll(`{${k}}`, String(v ?? '')); });
+    }
+    return text;
+  }
+
+  function applyLanguage(lang) {
+    currentLang = (lang === 'en') ? 'en' : 'zh';
+    document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-CN';
+    document.title = t('app.title');
+    document.querySelectorAll('#lang-switch button').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lang === currentLang);
+    });
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    const guideFrame = $('guide-frame');
+    if (guideFrame) {
+      const targetSrc = currentLang === 'en' ? 'guide/index_en.html' : 'guide/index.html';
+      if (guideFrame.getAttribute('src') !== targetSrc) guideFrame.setAttribute('src', targetSrc);
+    }
+  }
+
+  async function switchLanguage(lang) {
+    const next = (lang === 'en') ? 'en' : 'zh';
+    if (next === currentLang) return;
+    if (api && api.set_language) {
+      try { await api.set_language(next); } catch (err) { /* ignore */ }
+    }
+    applyLanguage(next);
+    lastLogText = null;
+    await refreshStatus();
+    if (lastConfigured) await refreshOverview();
+    await refreshAgents();
+    await loadSettings();
+    await refreshStaleBanner();
+    const activeTab = document.querySelector('.nav button[aria-current="page"]');
+    const tabName = activeTab ? activeTab.dataset.tab : '';
+    if (tabName === 'logs') await refreshLogs();
+    if (tabName === 'changelog') await refreshChangelog();
+    tourRefresh();
+  }
 
   function getApi() {
     if (api) return api;
@@ -515,7 +1006,7 @@
     } finally {
       btn.classList.remove('loading');
       btn.disabled = false;
-      btn.textContent = original;
+      btn.textContent = btn.dataset.i18n ? t(btn.dataset.i18n) : original;
     }
   }
 
@@ -549,7 +1040,10 @@
     } else {
       btn.classList.remove('loading');
       btn.disabled = false;
-      if (btn.dataset.origText) { btn.textContent = btn.dataset.origText; delete btn.dataset.origText; }
+      if (btn.dataset.origText) {
+        btn.textContent = btn.dataset.i18n ? t(btn.dataset.i18n) : btn.dataset.origText;
+        delete btn.dataset.origText;
+      }
     }
   }
 
@@ -561,26 +1055,26 @@
   const TOUR_STEPS = [
     {
       tab: 'settings', targets: ['#sec-model'],
-      title: '连上【大模型】和【向量模型】',
-      text: '请填写大模型网关地址（OpenAI 兼容接口）与 API Key（向量模型默认沿用大模型），然后两个模型各点一次测试。',
+      title: () => t('tour.s1Title'),
+      text: () => t('tour.s1Text'),
       isDone: () => tour.chatOk && tour.embeddingOk,
-      todo: () => tour.chatOk && tour.embeddingOk ? '✓ 两个模型都已测试通过'
-        : `请点「测试大模型」「测试向量模型」（大模型 ${tour.chatOk ? '✓' : '待测'} · 向量 ${tour.embeddingOk ? '✓' : '待测'}）`,
+      todo: () => tour.chatOk && tour.embeddingOk ? t('tour.s1Done')
+        : t('tour.s1Todo', { chat: tour.chatOk ? '✓' : t('tour.pending'), emb: tour.embeddingOk ? '✓' : t('tour.pending') }),
     },
     {
       tab: 'agents', targets: ['[data-panel="agents"] .head', '#sec-agents'],
-      title: '接入你用的智能体',
-      text: '本机检测到的客户端已默认勾选，没检测到的灰着。确认后点右上角「一键接入选中智能体」。',
+      title: () => t('tour.s2Title'),
+      text: () => t('tour.s2Text'),
       isDone: () => tour.installed,
       onEnter: () => refreshAgents(),  // 首次启动时没加载过客户端列表，进入这一步才检测
-      todo: () => tour.installed ? '✓ 接入完成' : '建议点「一键接入选中智能体」；本机没有可接入的客户端也可以直接点「下一步」，之后随时再接入。',
+      todo: () => tour.installed ? t('tour.s2Done') : t('tour.s2Todo'),
     },
     {
       tab: 'settings', targets: ['#sec-run'],
-      title: '启动服务',
-      text: '服务只在本机运行，关闭窗口会缩到托盘继续工作。',
+      title: () => t('tour.s3Title'),
+      text: () => t('tour.s3Text'),
       isDone: () => serviceRunning,
-      todo: () => serviceRunning ? '✓ 服务已启动' : '请点「启动」；启动失败会在下方显示日志，修正后重试。',
+      todo: () => serviceRunning ? t('tour.s3Done') : t('tour.s3Todo'),
     },
     { final: true },
   ];
@@ -619,17 +1113,16 @@
     const step = TOUR_STEPS[tour.step];
     ['tour-dim', 'tour-ring', 'tour-pop', 'tour-done'].forEach(id => { $(id).style.display = 'none'; });
     if (step.final) {
-      const parts = [tour.chatOk && tour.embeddingOk ? '大模型与向量模型连接正常' : '模型尚未测试通过（可在「设置」页测试）'];
-      parts.push(tour.installed ? '智能体已接入' : '智能体暂未接入（可随时到「智能体接入」页接入）');
-      parts.push(serviceRunning ? '服务正在本机运行' : '服务尚未运行');
-      $('tour-done-text').textContent = parts.join('，') + '。';
+      const parts = [tour.chatOk && tour.embeddingOk ? t('tour.doneModelsOk') : t('tour.doneModelsPending')];
+      parts.push(tour.installed ? t('tour.doneAgentsOk') : t('tour.doneAgentsPending'));
+      parts.push(serviceRunning ? t('tour.doneSvcOk') : t('tour.doneSvcPending'));
+      $('tour-done-text').textContent = parts.join(t('tour.joiner')) + t('tour.period');
       $('tour-dim').style.cssText = 'display:block;clip-path:none';
       $('tour-done').style.display = 'block';
       return;
     }
     switchTab(step.tab);
     const first = document.querySelector(step.targets[0]);
-    // 只在换步骤时滚动到目标；用户操作后的重新布局不能再滚动，否则按下和松开鼠标之间页面位移会吞掉点击
     if (first && scrollIntoTarget) first.scrollIntoView({ block: 'nearest' });
     const rect = tourTargetRect(step.targets);
     if (!rect) return;
@@ -640,17 +1133,16 @@
     Object.assign($('tour-ring').style, { display: 'block', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
 
     const done = step.isDone();
-    $('tour-no').textContent = `第 ${tour.step + 1} 步 / ${TOUR_STEPS.length - 1}`;
+    $('tour-no').textContent = t('tour.stepCounter', { cur: tour.step + 1, total: TOUR_STEPS.length - 1 });
     $('tour-dots').innerHTML = TOUR_STEPS.slice(0, -1).map((_, i) => `<i class="${i <= tour.step ? 'on' : ''}"></i>`).join('');
-    $('tour-title').textContent = step.title;
-    $('tour-text').textContent = step.text;
+    $('tour-title').textContent = step.title();
+    $('tour-text').textContent = step.text();
     const todo = $('tour-todo');
     todo.textContent = step.todo();
     todo.className = 'tour-todo' + (done ? ' ok' : '');
-    $('tour-next').disabled = false;  // 不强制完成当前步骤，随时可以继续；完成状态只用于提示
+    $('tour-next').disabled = false;
     $('tour-prev').style.display = tour.step === 0 ? 'none' : '';
 
-    // 说明气泡：优先放目标下方，放不下放上方，都放不下就固定在右下角
     const pop = $('tour-pop');
     pop.style.display = 'block';
     pop.classList.remove('above', 'floating');
@@ -669,13 +1161,11 @@
     pop.style.left = Math.min(Math.max(10, x + 20), W - popW - 16) + 'px';
   }
 
-  // 用户操作（测试、接入、启停）完成后，重新判断当前步骤能否继续
   function tourRefresh() {
     if (tour.step >= 0) tourLayout();
   }
 
   async function tourGo(delta) {
-    // 离开第 1 步前先保存网关等设置，保证后面启动服务用的是刚测试过的配置
     if (tour.step === 0 && delta > 0) await autoSaveSettings();
     tour.step = Math.max(0, Math.min(TOUR_STEPS.length - 1, tour.step + delta));
     const entered = TOUR_STEPS[tour.step];
@@ -694,23 +1184,21 @@
     $('btn-tour').addEventListener('click', () => { switchTab('settings'); startTour(); });
     window.addEventListener('resize', tourRefresh);
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && tour.step >= 0) closeTour(); });
-    // 改了网关、Key 或模型名，之前的测试结果就不作数了
     ['set-gateway', 'set-apikey', 'set-chat'].forEach(id => $(id).addEventListener('input', () => { tour.chatOk = false; tour.embeddingOk = false; }));
     ['set-emb-gateway', 'set-emb-apikey', 'set-emb', 'set-dim'].forEach(id => $(id).addEventListener('input', () => { tour.embeddingOk = false; }));
   }
 
-  // pywebviewready 事件和 ready() 轮询都会调用 init，只允许执行一次，避免事件被重复绑定（引导会因此多跳一步）
   let initStarted = false;
   async function init() {
     if (initStarted) return;
     initStarted = true;
     bindEvents();
     bindTourEvents();
-    await refreshStatus();
     const st = await api.get_status();
-    watchUpgrade();  // 放在各页面刷新之前：升级期间刷新可能很慢或失败，横幅不能被耽误
+    applyLanguage(st.language || 'zh');
+    await refreshStatus(st);
+    watchUpgrade();
     if (!st.configured) {
-      // 首次启动：停留在设置页，不自动启动服务，等待用户填写 API Key
       switchTab('settings');
       await loadSettings();
       if (shouldAutoStartTour()) startTour();
@@ -722,18 +1210,17 @@
     await refreshStaleBanner();
   }
 
-  const UPGRADE_POLL_MS = 2000;  // 启动阶段轮询向量维度升级进度的间隔
+  const UPGRADE_POLL_MS = 2000;
 
-  // 老安装自动升级向量维度时显示进度横幅；启动流程结束后停止轮询并刷新页面数据
   async function watchUpgrade() {
     let upgraded = false;
     while (true) {
       let upgrade = {};
-      try { upgrade = (await api.get_status()).upgrade || {}; } catch (err) { /* 单次轮询失败忽略 */ }
+      try { upgrade = (await api.get_status()).upgrade || {}; } catch (err) { /* ignore */ }
       upgraded = upgraded || !!upgrade.message;
       $('upgrade-banner').style.display = upgrade.message ? 'block' : 'none';
       $('upgrade-text').textContent = upgrade.running
-        ? `正在把向量维度升级为 1024 并重建索引，请勿退出：${upgrade.message}`
+        ? t('upgrade.running', { msg: upgrade.message })
         : upgrade.message || '';
       $('btn-cancel-upgrade').style.display = upgrade.running ? '' : 'none';
       if (!upgrade.active) break;
@@ -742,15 +1229,13 @@
     if (upgraded) {
       await refreshAll();
     } else {
-      await refreshStatus();  // 启动流程刚把服务进程拉起，刷新出「启动中」状态
+      await refreshStatus();
     }
   }
 
-  const STARTING_HINT = '首次启动较慢，请耐心等待';
-  const STARTING_POLL_MS = 3000;  // 服务启动中复查状态的间隔
+  const STARTING_POLL_MS = 3000;
   let startingPollTimer = null;
 
-  // 启动中定时复查，启动结束（就绪或进程退出）后刷新页面数据；不重载设置表单，避免冲掉正在输入的内容
   function pollWhileStarting() {
     if (startingPollTimer) return;
     startingPollTimer = setTimeout(async () => {
@@ -758,13 +1243,16 @@
       let st;
       try { st = await api.get_status(); } catch (err) { pollWhileStarting(); return; }
       if (st.starting) { pollWhileStarting(); return; }
-      await refreshStatus();
+      await refreshStatus(st);
       await refreshOverview();
       await refreshStaleBanner();
     }, STARTING_POLL_MS);
   }
 
   function bindEvents() {
+    document.querySelectorAll('#lang-switch button').forEach(btn => {
+      btn.addEventListener('click', () => switchLanguage(btn.dataset.lang));
+    });
     document.querySelectorAll('.nav button').forEach(b => {
       b.addEventListener('click', async () => {
         switchTab(b.dataset.tab);
@@ -782,12 +1270,9 @@
     $('btn-test-chat').addEventListener('click', () => testConnection('chat'));
     $('btn-test-emb').addEventListener('click', () => testConnection('embedding'));
     $('btn-choose-workspace').addEventListener('click', chooseWorkspace);
-    // 设置项失焦或变更时自动保存
     ['set-gateway', 'set-apikey', 'set-chat', 'set-emb-gateway', 'set-emb-apikey', 'set-emb', 'set-dim', 'set-workspace', 'set-port'].forEach(id => {
       const el = $(id);
       const isEmbeddingField = EMBEDDING_FIELD_IDS.includes(id);
-      // 向量模型与维度要一起改：它们的 change 事件不保存，焦点在两者之间切换时也不保存，
-      // 避免先用旧维度保存一次、再保存一次，触发两次重建索引
       if (!isEmbeddingField) el.addEventListener('change', () => autoSaveSettings());
       el.addEventListener('blur', (event) => {
         const next = event.relatedTarget;
@@ -795,9 +1280,9 @@
         autoSaveSettings();
       });
     });
-    $('btn-restart').addEventListener('click', () => performServiceAction('btn-restart', '重启', () => api.restart_server()));
-    $('btn-stop').addEventListener('click', () => performServiceAction('btn-stop', '停止', () => api.stop_server()));
-    $('btn-start').addEventListener('click', () => performServiceAction('btn-start', '启动', () => api.start_server()));
+    $('btn-restart').addEventListener('click', () => performServiceAction('btn-restart', 'restart', () => api.restart_server()));
+    $('btn-stop').addEventListener('click', () => performServiceAction('btn-stop', 'stop', () => api.stop_server()));
+    $('btn-start').addEventListener('click', () => performServiceAction('btn-start', 'start', () => api.start_server()));
     $('btn-open-logs').addEventListener('click', () => api && api.open_log_dir());
     $('btn-log-open').addEventListener('click', () => api && api.open_log_dir());
     $('btn-log-refresh').addEventListener('click', () => { lastLogText = null; refreshLogs(); });
@@ -829,14 +1314,13 @@
     if (tab === 'logs') { startLogRefresh(); } else { stopLogRefresh(); }
   }
 
-  const LOG_REFRESH_INTERVAL_MS = 3000;  // 日志页自动刷新间隔，仅在日志页可见时运行
+  const LOG_REFRESH_INTERVAL_MS = 3000;
   const LOG_ERROR_PATTERN = /\b(ERROR|CRITICAL|FATAL|Traceback|Exception)\b|^异常：/;
   const LOG_WARN_PATTERN = /\bWARN(ING)?\b/;
   let logTimer = null;
   let lastLogText = null;
-  let logSource = 'server';  // 日志页当前来源：server 服务日志 / error 异常日志
+  let logSource = 'server';
 
-  // 错误行标红、警告行标黄，其余原样显示
   function renderLogHtml(text) {
     return text.split('\n').map(line => {
       const safe = escapeHtml(line);
@@ -847,26 +1331,31 @@
   }
 
   async function refreshLogs() {
-    if (!api || document.hidden) return;  // 窗口隐藏到托盘时不读日志
+    if (!api || document.hidden) return;
     const view = $('log-view');
     const isErrorLog = logSource === 'error';
     let out;
-    try { out = await api.read_logs(logSource); } catch (err) { out = { text: '读取日志失败：' + (err && err.message ? err.message : String(err)) }; }
+    try { out = await api.read_logs(logSource); } catch (err) {
+      out = { text: t('logs.readFailed', { err: err && err.message ? err.message : String(err) }) };
+    }
     const text = out.text || '';
     $('log-meta').textContent = out.path
-      ? `${out.path}（${(out.size / 1024).toFixed(0)} KB${out.truncated ? '，仅显示最近部分' : ''}）`
-      : (isErrorLog ? '运行异常日志，遇到问题时把它发给开发者' : '服务运行日志，排查问题时使用');
-    if (text === lastLogText) return;  // 内容没变就不重绘，避免打断用户选中、滚动
-    // 自动刷新时若日志里有选中的文字则暂停重绘，否则选区会被冲掉；手动刷新、切换来源会清空 lastLogText，照常重绘
+      ? t('logs.metaDetail', {
+          path: out.path,
+          kb: (out.size / 1024).toFixed(0),
+          trunc: out.truncated ? t('logs.metaTruncated') : '',
+        })
+      : t(isErrorLog ? 'logs.errorMeta' : 'logs.serverMeta');
+    if (text === lastLogText) return;
     const selection = window.getSelection();
     const isSelectingLog = !selection.isCollapsed && view.contains(selection.anchorNode);
     if (lastLogText !== null && isSelectingLog) {
-      $('log-meta').textContent += '，选中文字时暂停刷新';
+      $('log-meta').textContent += t('logs.pausedSelecting');
       return;
     }
     lastLogText = text;
     const stickToBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 40;
-    const emptyHint = isErrorLog ? '暂无异常记录：程序运行中遇到异常时会自动记录到这里。' : '暂无日志：服务启动后会在这里显示。';
+    const emptyHint = t(isErrorLog ? 'logs.emptyError' : 'logs.emptyServer');
     view.innerHTML = text ? renderLogHtml(text) : emptyHint;
     if (stickToBottom) view.scrollTop = view.scrollHeight;
   }
@@ -890,10 +1379,9 @@
 
   async function copyLogs() {
     const copied = await copyText($('log-view').textContent);
-    $('log-meta').textContent = copied ? '已复制到剪贴板' : '复制失败，请选中日志后按 Ctrl+C';
+    $('log-meta').textContent = t(copied ? 'logs.copied' : 'logs.copyFailed');
   }
 
-  // 更新日志页：按版本列出改动，当前安装的版本打标记；内容一律按纯文本写入
   async function refreshChangelog() {
     if (!api) return;
     const list = $('changelog-list');
@@ -907,13 +1395,13 @@
     try { out = await api.get_changelog(); } catch (err) { out = {}; }
     const releases = out.releases || [];
     if (!releases.length) {
-      list.textContent = '暂无更新日志。';
+      list.textContent = t('changelog.empty');
       return;
     }
     list.replaceChildren(...releases.map(release => {
       const card = create('div', 'card');
       const header = create('div', 'card-h', release.date ? `v${release.version} · ${release.date}` : `v${release.version}`);
-      if (release.version === out.current) header.appendChild(create('span', 'pill ok', '当前版本'));
+      if (release.version === out.current) header.appendChild(create('span', 'pill ok', t('changelog.current')));
       const body = create('div', 'card-b');
       release.sections.forEach(section => {
         const items = create('ul');
@@ -932,88 +1420,97 @@
     await refreshStaleBanner();
   }
 
-  // 在运行卡片底部显示服务启停日志（带时间戳，高亮）；isError 为 true 时用警示色
   function showServiceLog(text, isError) {
     const box = $('svc-result');
-    const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    const time = new Date().toLocaleTimeString(currentLang === 'en' ? 'en-US' : 'zh-CN', { hour12: false });
     box.classList.add('show');
     box.classList.toggle('bad', !!isError);
     box.textContent = `[${time}] ${text}`;
   }
 
-  // 启动/重启/停止：点击后立即写入进度日志，结束后写入结果，保证日志与操作同步
-  async function performServiceAction(buttonId, actionName, action) {
-    const startingNote = actionName === '停止' ? '' : `${STARTING_HINT}（可能需要几分钟）。`;
-    showServiceLog(`正在${actionName}服务，请稍候…${startingNote}`);
+  function serviceActionLabel(kind) {
+    if (kind === 'stop') return t('svc.actionStop');
+    if (kind === 'restart') return t('svc.actionRestart');
+    return t('svc.actionStart');
+  }
+
+  async function performServiceAction(buttonId, actionKind, action) {
+    const label = serviceActionLabel(actionKind);
+    showServiceLog(
+      actionKind === 'stop'
+        ? t('svc.stoppingProgress')
+        : t('svc.startingProgress', { action: label, hint: t('status.startingHint') })
+    );
     let res;
     try {
       res = await runServiceAction($(buttonId), action);
     } catch (err) {
-      showServiceLog(`${actionName}服务失败：${err && err.message ? err.message : String(err)}`, true);
+      showServiceLog(t('svc.actionFailed', { action: label, err: err && err.message ? err.message : String(err) }), true);
       await refreshAll();
       return;
     }
-    await afterServiceAction(actionName, res);
+    await afterServiceAction(actionKind, res);
   }
 
-  // 启停结束后：展示结果日志（失败附最近日志、端口被顺延则提示），并刷新状态与「需重新接入」横幅
-  async function afterServiceAction(actionName, res) {
+  async function afterServiceAction(actionKind, res) {
+    const label = serviceActionLabel(actionKind);
     if (res && res.busy) {
-      showServiceLog(res.message || '另一项操作正在进行，请稍后再试', true);
+      showServiceLog(res.message || t('svc.busy'), true);
     } else if (res && res.ok === false) {
-      showServiceLog((res.message || `服务${actionName}失败`) + (res.log_tail ? '\n\n最近日志：\n' + res.log_tail : ''), true);
+      const tail = res.log_tail ? t('svc.recentLog', { tail: res.log_tail }) : '';
+      showServiceLog((res.message || t('svc.failedFallback', { action: label })) + tail, true);
     } else if (res && res.port_change) {
-      showServiceLog(`服务已${actionName}。端口 ${res.port_change.old} 不可用（被占用或被系统保留），已自动改用 ${res.port_change.new}。`);
+      showServiceLog(t('svc.portChanged', { action: label, old: res.port_change.old, new: res.port_change.new }));
     } else {
-      showServiceLog(actionName === '停止' ? '服务已停止。' : `服务已${actionName}。`);
+      showServiceLog(actionKind === 'stop' ? t('svc.stopped') : t('svc.done', { action: label }));
     }
     await refreshAll();
   }
 
-  // 已接入但仍指向旧服务地址的智能体：提醒重新接入
   async function refreshStaleBanner() {
     if (!api) return;
     let stale = [];
     try { stale = await api.get_stale_agents(); } catch (err) { stale = []; }
     document.querySelectorAll('.stale-banner').forEach(el => {
       if (!stale.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
-      const lines = stale.map(s => `${escapeHtml(s.name)}（当前指向 ${escapeHtml(s.found)}）`).join('<br>');
-      el.innerHTML = `<b>服务地址已变化，需要重新接入智能体：</b><br>${lines}<br>请到「智能体接入」页点击「一键接入选中智能体」。这不影响历史记忆，也不影响各智能体的其他功能。<br><button class="btn" data-goto-agents="1">前往重新接入</button>`;
+      const lines = stale.map(s => t('stale.line', { name: escapeHtml(s.name), found: escapeHtml(s.found) })).join('<br>');
+      el.innerHTML = t('stale.bannerHtml', { lines });
       el.style.display = 'block';
     });
   }
 
-  async function refreshStatus() {
+  async function refreshStatus(cachedStatus) {
     if (!api) return;
-    const st = await api.get_status();
+    const st = cachedStatus || await api.get_status();
     const ok = st.running;
     lastConfigured = !!st.configured;
-    if (st.version) $('app-version').textContent = 'v' + st.version;  // 反馈问题时靠它确认用的是哪个版本
+    if (st.version) $('app-version').textContent = 'v' + st.version;
     serviceRunning = ok;
     $('foot-dot').classList.toggle('on', ok);
     const starting = !!st.starting;
-    let stateLabel = '未运行';
-    if (ok) stateLabel = '运行中';
-    else if (starting) stateLabel = '启动中';
-    $('foot-text').textContent = ok ? `服务运行中 · ${st.host}:${st.port}` : `服务${stateLabel}`;
-    $('foot-extra').textContent = st.bot_running ? 'VikingBot 运行中' : '';
+    let stateLabel = t('status.stopped');
+    if (ok) stateLabel = t('status.running');
+    else if (starting) stateLabel = t('status.starting');
+    $('foot-text').textContent = ok
+      ? t('status.footRunning', { host: st.host, port: st.port })
+      : t('status.footState', { state: stateLabel });
+    $('foot-extra').textContent = st.bot_running ? t('status.botRunning') : '';
     $('svc-pill').textContent = stateLabel;
     $('svc-pill').classList.toggle('ok', ok);
-    $('svc-text').textContent = ok ? `VikingBot ${st.bot_running ? '已启用' : '未启用'} · 端口 ${st.port}` : '';
+    $('svc-text').textContent = ok
+      ? t('status.svcBotLine', { botState: t(st.bot_running ? 'status.botEnabled' : 'status.botDisabled'), port: st.port })
+      : '';
     if (starting) {
-      $('foot-extra').textContent = STARTING_HINT;
-      $('svc-text').textContent = STARTING_HINT;
+      $('foot-extra').textContent = t('status.startingHint');
+      $('svc-text').textContent = t('status.startingHint');
       pollWhileStarting();
     }
     $('set-addr').textContent = `${st.host}:${st.port}`;
     $('ov-status').textContent = stateLabel;
-    // 按服务状态切换按钮：未运行只给「启动」，运行中给「重启」和「停止」
     $('btn-start').style.display = ok ? 'none' : '';
     $('btn-stop').style.display = ok ? '' : 'none';
     $('btn-restart').style.display = ok ? '' : 'none';
-    // 未配置时显示提示横幅
     const banner = $('setup-banner');
-    // 引导进行时由引导负责提示；横幅在保存后消失会让页面上移，吞掉用户正要点的「测试」按钮
     if (banner) banner.style.display = st.configured || tour.step >= 0 ? 'none' : '';
     tourRefresh();
   }
@@ -1021,20 +1518,19 @@
   async function refreshOverview() {
     if (!api) return;
     const ov = await api.get_overview();
-    $('ov-memory').textContent = ov.memory_count ?? '—';  // 取数失败显示“—”，避免误以为记忆丢了
+    $('ov-memory').textContent = ov.memory_count ?? '—';
     $('ov-agents').textContent = (ov.agents || []).length;
     $('nav-agents').textContent = (ov.agents || []).length;
-    $('ov-workspace').textContent = ov.settings && ov.settings.workspace ? '已设置' : '-';
+    $('ov-workspace').textContent = ov.settings && ov.settings.workspace ? t('overview.workspaceSet') : '-';
     const list = await api.list_memories(20);
     const rows = list && list.length
       ? list.map(m => `<tr><td>${escapeHtml(m.name || '')}</td><td>${escapeHtml((m.abstract || '').slice(0, 80))}</td><td>${escapeHtml(m.modTime || '')}</td></tr>`).join('')
-      : '<tr><td colspan="3" style="color:var(--ink-3)">暂无记忆</td></tr>';
+      : `<tr><td colspan="3" style="color:var(--ink-3)">${escapeHtml(t('overview.emptyMemories'))}</td></tr>`;
     $('ov-recent').innerHTML = rows;
     fitOverviewRows();
   }
 
-  const OVERVIEW_MIN_ROWS = 3;  // 窗口再矮也至少保留的记忆行数
-  // 概览页记忆列表只显示放得下的行数，让整页刚好不出现滚动条、底部提示完整可见
+  const OVERVIEW_MIN_ROWS = 3;
   function fitOverviewRows() {
     const panel = document.querySelector('[data-panel="overview"]');
     const body = panel && panel.querySelector('.body');
@@ -1048,21 +1544,24 @@
     }
   }
 
-  // 智能体接入状态：none 未接入；full 完整集成（Hook/技能/MCP）；mcp 仅登记了 MCP
-  const CONNECTION_LABEL = { none: '未接入', full: '已接入（完整集成）', mcp: '已接入（仅MCP）' };
   const CONNECTION_PILL_CLASS = { none: '', full: 'on', mcp: 'ok' };
+  function connectionLabel(state) {
+    if (state === 'full') return t('agents.connFull');
+    if (state === 'mcp') return t('agents.connMcp');
+    return t('agents.connNone');
+  }
 
   async function refreshAgents() {
     if (!api) return;
     detectedAgents = await api.detect_agents();
     const box = $('agent-list');
     const detectedCount = detectedAgents.filter(a => a.detected).length;
-    $('agent-list-title').textContent = `OpenViking 支持的客户端（本机检测到 ${detectedCount} / 共 ${detectedAgents.length}）`;
-    // 已检测到的排前面；未检测到的置灰且不可勾选
+    $('agent-list-title').textContent = t('agents.listTitleCount', { detected: detectedCount, total: detectedAgents.length });
     const ordered = [...detectedAgents].sort((a, b) => Number(b.detected) - Number(a.detected));
     box.innerHTML = ordered.map(a => {
-      let metaText = '本机未检测到，无法勾选';
-      if (a.detected) metaText = '本机已检测到' + (a.via ? '：' + a.via : '');
+      let metaText = t('agents.notDetected');
+      if (a.detected) metaText = a.via ? t('agents.detectedVia', { via: a.via }) : t('agents.detected');
+      const promptTitle = t('agents.rowCopyPromptTitle', { name: a.name });
       return `
       <div class="agent-row${a.detected ? '' : ' disabled'}">
         <span class="chk ${a.detected ? 'on' : 'disabled'}" data-harness="${escapeHtml(a.harness || '')}" aria-disabled="${a.detected ? 'false' : 'true'}"></span>
@@ -1070,8 +1569,8 @@
           <div class="aname">${escapeHtml(a.name)}</div>
           <div class="meta" title="${escapeHtml(metaText)}">${escapeHtml(metaText)}</div>
         </div>
-        <span class="mode pill ${CONNECTION_PILL_CLASS[a.connection] || ''}">${escapeHtml(CONNECTION_LABEL[a.connection] || CONNECTION_LABEL.none)}</span>
-        <button class="btn small copy-prompt" data-harness="${escapeHtml(a.harness || '')}" title="复制接入提示词，粘贴给 ${escapeHtml(a.name)} 让它自己完成接入">复制提示词</button>
+        <span class="mode pill ${CONNECTION_PILL_CLASS[a.connection] || ''}">${escapeHtml(connectionLabel(a.connection))}</span>
+        <button class="btn small copy-prompt" data-harness="${escapeHtml(a.harness || '')}" title="${escapeHtml(promptTitle)}">${escapeHtml(t('agents.rowCopyPrompt'))}</button>
       </div>`;
     }).join('');
     box.querySelectorAll('.chk:not(.disabled)').forEach(el => {
@@ -1083,7 +1582,6 @@
     await refreshStaleBanner();
   }
 
-  // 复制文本到剪贴板；webview 里 navigator.clipboard 可能不可用或一直不返回，超时后退回到临时文本框 + execCommand
   const COPY_TIMEOUT_MS = 1500;
   async function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1102,7 +1600,6 @@
     return copied;
   }
 
-  // 复制「让智能体自行接入」的提示词；harness 为空时是通用版本。内容同时展示在结果框，复制失败时可手动选取
   async function copyAgentPrompt(harness) {
     if (!api) return;
     const res = $('install-result');
@@ -1110,14 +1607,12 @@
     res.classList.remove('bad', 'ok');
     let out;
     try { out = await api.get_agent_prompt(harness || ''); } catch (err) {
-      res.textContent = '生成提示词失败：' + (err && err.message ? err.message : String(err));
+      res.textContent = t('agents.promptFailed', { err: err && err.message ? err.message : String(err) });
       return;
     }
-    res.textContent = `正在复制「${out.name}」的接入提示词…\n\n${out.prompt}`;  // 先展示内容，剪贴板不可用时也能手动选取
+    res.textContent = `${t('agents.promptCopying', { name: out.name })}\n\n${out.prompt}`;
     const copied = await copyText(out.prompt);
-    const head = copied
-      ? `已复制「${out.name}」的接入提示词。请粘贴到该智能体的对话里，让它自己完成接入；完成后新开会话验证。`
-      : `自动复制失败，请手动选中下方内容复制，粘贴给「${out.name}」：`;
+    const head = t(copied ? 'agents.promptCopied' : 'agents.promptManual', { name: out.name });
     res.textContent = `${head}\n\n${out.prompt}`;
     res.scrollTop = 0;
   }
@@ -1130,20 +1625,20 @@
       if (!chk || !chk.classList.contains('on')) return;
       harnesses.push(chk.dataset.harness);
     });
-    if (!harnesses.length) { alert('请先勾选要接入的智能体'); return; }
+    if (!harnesses.length) { alert(t('agents.selectFirst')); return; }
     const btn = $('btn-install-agents');
     const res = $('install-result');
     res.classList.add('show');
     res.classList.remove('prompt-preview');
-    res.textContent = '正在接入，请稍候…';
+    res.textContent = t('agents.installing');
     await runWithLoading(btn, async () => {
       try {
         const out = await api.install_agents({ harnesses });
-        res.textContent = (out.output || out.message || (out.ok ? '完成' : '失败'));
+        res.textContent = (out.output || out.message || t(out.ok ? 'agents.done' : 'agents.failed'));
         if (out.ok) { tour.installed = true; tourRefresh(); }
         await refreshStaleBanner();
       } catch (err) {
-        res.textContent = '接入失败：' + (err && err.message ? err.message : String(err));
+        res.textContent = t('agents.installFailed', { err: err && err.message ? err.message : String(err) });
       }
     });
   }
@@ -1159,14 +1654,13 @@
     $('set-dim').value = s.embedding_dimension || 1024;
     $('set-workspace').value = s.workspace || '';
     $('set-port').value = s.port || '';
-    $('set-apikey').placeholder = s.api_key_set ? '已配置（留空则不修改）' : '粘贴网关的 API Key';
-    $('set-emb-apikey').placeholder = s.embedding_api_key_set ? '已单独配置（留空则不修改）' : '留空则沿用大模型的API Key';
+    $('set-apikey').placeholder = t(s.api_key_set ? 'settings.apiKeySetPlaceholder' : 'settings.apiKeyPlaceholder');
+    $('set-emb-apikey').placeholder = t(s.embedding_api_key_set ? 'settings.embKeySetPlaceholder' : 'settings.embKeyPlaceholder');
     lastSavedSnapshot = currentSettingsSnapshot();
     lastSavedWorkspace = (s.workspace || '').trim();
     lastSavedEmbedding = embeddingSignatureOfForm();
   }
 
-  // 失焦自动保存：仅当表单相对上次加载有变化时保存，避免无意义的写入与提示
   let lastSavedSnapshot = '';
   let lastSavedWorkspace = '';
   let lastSavedEmbedding = '';
@@ -1189,14 +1683,13 @@
     res.textContent = text;
   }
 
-  // 长耗时操作期间每秒读取后端进度文字，显示到 showText 指定的位置
   async function withProgress(showText, fn) {
     const timer = setInterval(async () => {
       try {
         const text = await api.get_progress();
         if (text) showText(text);
         renderReindexBar(await api.get_reindex_counts());
-      } catch (err) { /* 轮询失败忽略，等待主调用结果 */ }
+      } catch (err) { /* ignore */ }
     }, 1000);
     try {
       return await fn();
@@ -1206,7 +1699,6 @@
     }
   }
 
-  // 重建索引进度条；没在重建或总数未知时隐藏
   function renderReindexBar(counts) {
     const bar = $('reindex-bar');
     const hasTotal = !!(counts && counts.total);
@@ -1224,11 +1716,10 @@
     const gateway = $('set-gateway').value.trim();
     const key = $('set-apikey').value.trim();
     if (!gateway || (!lastConfigured && !key)) {
-      // 首次配置未填完整时不保存，保持原状态
       return;
     }
     const embeddingChanged = embeddingSignatureOfForm() !== lastSavedEmbedding;
-    if (embeddingChanged && !confirm(`更换向量模型/维度为「${$('set-emb').value.trim()} / ${$('set-dim').value.trim()}」需要重建向量索引：\n服务会先停止，旧索引改名留档；之后请手动点「启动」，再点「重建索引」，数据越多耗时越长。\n\n确定更换吗？`)) {
+    if (embeddingChanged && !confirm(t('save.confirmEmbedding', { model: $('set-emb').value.trim(), dim: $('set-dim').value.trim() }))) {
       await loadSettings();
       return;
     }
@@ -1249,16 +1740,14 @@
     const btn = $('btn-choose-workspace');
     settingsSaving = true;
     lockServiceButtons(true);
-    if (workspaceChanged) setLoading(btn, true, '正在迁移…');
+    if (workspaceChanged) setLoading(btn, true, t('settings.migrating'));
     try {
-      showResult(embeddingChanged ? '正在停止服务并留档旧向量索引，请稍候…'
-        : workspaceChanged ? '正在停止服务并迁移数据，请稍候…' : '正在保存，请稍候…');
+      showResult(t(embeddingChanged ? 'save.archiving' : workspaceChanged ? 'save.migrating' : 'save.saving'));
       const saved = await withProgress(showResult, () => api.save_settings(payload));
       if (saved && saved.error) {
-        showResult('保存失败：' + saved.error);
-        if (saved.error.includes(WORKSPACE_NON_ASCII_HINT)) { alert(saved.error); }
-        // 实测维度与填写不一致：询问是否一键同步为实测维度，同意后保存结束再重新提交
-        if (saved.actual_dimension && confirm(`${saved.error}\n\n是否把向量维度同步为实测的 ${saved.actual_dimension} 并重新保存？`)) {
+        showResult(t('save.failed', { err: saved.error }));
+        if (WORKSPACE_NON_ASCII_HINTS.some(h => saved.error.includes(h))) { alert(saved.error); }
+        if (saved.actual_dimension && confirm(t('save.confirmSyncDim', { err: saved.error, dim: saved.actual_dimension }))) {
           $('set-dim').value = saved.actual_dimension;
           resubmitAfterSync = true;
           return;
@@ -1269,24 +1758,24 @@
       const lines = [];
       const migration = saved && saved.migration;
       if (migration && migration.message) {
-        lines.push(migration.message + '。请点击「启动」，用新目录运行服务。');
+        lines.push(t('save.migratedStart', { msg: migration.message }));
       }
       if (saved && saved.reindex) {
-        lines.push(saved.reindex.message || '旧向量索引已留档。');
+        lines.push(saved.reindex.message || t('save.archivedFallback'));
       }
       if (saved && saved.port_change) {
-        lines.push(`服务端口已改为 ${saved.port_change.new}（原 ${saved.port_change.old}）。`);
+        lines.push(t('save.portChanged', { new: saved.port_change.new, old: saved.port_change.old }));
       }
       if (saved && saved.needs_restart) {
-        lines.push('设置已保存。模型的网关地址、API Key 或模型名已变更，需点击上方「重启」后才会生效。');
+        lines.push(t('save.needsRestart'));
       }
-      showResult(lines.length ? lines.join('\n') : '设置已保存。');
-      if (saved && saved.stopped) showServiceLog('因设置变更，服务已停止。请手动点击「启动」。');
+      showResult(lines.length ? lines.join('\n') : t('save.saved'));
+      if (saved && saved.stopped) showServiceLog(t('svc.stoppedBySettings'));
       await loadSettings();
       await refreshStatus();
       await refreshStaleBanner();
     } catch (err) {
-      showResult('保存失败：' + (err && err.message ? err.message : String(err)));
+      showResult(t('save.failed', { err: err && err.message ? err.message : String(err) }));
     } finally {
       if (workspaceChanged) setLoading(btn, false);
       settingsSaving = false;
@@ -1300,7 +1789,6 @@
     const btn = $('btn-choose-workspace');
     await runWithLoading(btn, async () => {
       try {
-        // 打开系统目录选择框期间，忽略输入框失焦触发的自动保存
         settingsSaving = true;
         let out;
         try {
@@ -1314,15 +1802,14 @@
           $('set-workspace').value = out.path;
           await autoSaveSettings();
         } else if (out && !out.ok && out.message) {
-          showResult('选择目录失败：' + out.message);
+          showResult(t('save.chooseDirFailed', { err: out.message }));
         }
       } catch (err) {
-        showResult('选择目录失败：' + (err && err.message ? err.message : String(err)));
+        showResult(t('save.chooseDirFailed', { err: err && err.message ? err.message : String(err) }));
       }
     });
   }
 
-  // 单独测试一个模型：target 为 'chat'（大模型）或 'embedding'（向量模型），结果显示在各自卡片里
   async function testConnection(target) {
     if (!api) return;
     const isChat = target === 'chat';
@@ -1337,31 +1824,30 @@
       chat_model: $('set-chat').value.trim(),
     };
     if (!payload.gateway || (!payload.api_key && !lastConfigured)) {
-      alert(isChat ? '请填写大模型的网关地址和 API Key' : '向量模型留空时沿用大模型，请先填写大模型的网关地址和 API Key');
+      alert(t(isChat ? 'test.needLlmChat' : 'test.needLlmEmb'));
       return;
     }
     const btn = $(isChat ? 'btn-test-chat' : 'btn-test-emb');
     const res = $(isChat ? 'test-result-chat' : 'test-result-emb');
     res.className = 'result show';
-    res.textContent = '连接测试中…';
+    res.textContent = t('test.testing');
     await runWithLoading(btn, async () => {
       try {
         const out = await api.test_connection(payload);
-        const item = out[isChat ? 'chat' : 'embedding'] || { ok: false, message: out.message || '连接测试失败' };
+        const item = out[isChat ? 'chat' : 'embedding'] || { ok: false, message: out.message || t('test.failed') };
         res.className = 'result show ' + (item.ok ? 'ok' : 'bad');
         res.textContent = (item.ok ? '✓ ' : '✗ ') + item.message;
         const formDimension = parseInt($('set-dim').value || '0', 10);
-        // 可缩短维度的模型实测值大于填写值时，由服务端截断使用
         if (!isChat && item.ok && item.dimension > formDimension && item.dimension_ok) {
-          res.textContent = `✓ 连接成功（模型返回 ${item.dimension} 维，将缩短为 ${formDimension} 维使用）`;
+          res.textContent = t('test.shortenedOk', { actual: item.dimension, wanted: formDimension });
         }
         if (!isChat && item.ok && item.dimension && item.dimension !== formDimension && !item.dimension_ok) {
           res.className = 'result show bad';
-          res.textContent = `✗ 实测返回 ${item.dimension} 维，与填写的向量维度 ${formDimension} 不一致，保存会被拒绝。`;
-          if (confirm(`实测返回 ${item.dimension} 维，与填写的向量维度 ${formDimension} 不一致。\n\n是否把向量维度同步为 ${item.dimension}？`)) {
+          res.textContent = t('test.dimMismatch', { actual: item.dimension, wanted: formDimension });
+          if (confirm(t('test.confirmSyncDim', { actual: item.dimension, wanted: formDimension }))) {
             $('set-dim').value = item.dimension;
             res.className = 'result show ok';
-            res.textContent = `✓ 已同步向量维度为 ${item.dimension}（连接成功）`;
+            res.textContent = t('test.syncedOk', { actual: item.dimension });
             await autoSaveSettings();
           }
         }
@@ -1369,7 +1855,7 @@
         tourRefresh();
       } catch (err) {
         res.className = 'result show bad';
-        res.textContent = '✗ 连接测试失败：' + (err && err.message ? err.message : err);
+        res.textContent = t('test.error', { err: err && err.message ? err.message : err });
       }
     });
   }
@@ -1380,10 +1866,9 @@
     res.textContent = text;
   }
 
-  // 导出、导入、重建索引共用：按钮转圈 + 实时进度 + 结束后刷新状态
   async function runDataAction(btn, startText, action) {
     if (settingsSaving) return;
-    settingsSaving = true;  // 期间屏蔽输入框失焦触发的自动保存
+    settingsSaving = true;
     lockServiceButtons(true);
     showDataResult(startText);
     try {
@@ -1392,7 +1877,7 @@
         showDataResult(out);
       });
     } catch (err) {
-      showDataResult('操作失败：' + (err && err.message ? err.message : String(err)));
+      showDataResult(t('data.failed', { err: err && err.message ? err.message : String(err) }));
     } finally {
       settingsSaving = false;
       lockServiceButtons(false);
@@ -1402,40 +1887,40 @@
   }
 
   function describeReindex(reindex) {
-    return reindex ? '\n' + (reindex.message || (reindex.ok ? '向量索引已重建。' : '重建索引失败')) : '';
+    return reindex ? '\n' + (reindex.message || t(reindex.ok ? 'data.rebuilt' : 'data.rebuildFailed')) : '';
   }
 
   async function exportBackup() {
     if (!api) return;
-    await runDataAction($('btn-export-backup'), '正在导出备份，请稍候…', async () => {
+    await runDataAction($('btn-export-backup'), t('data.exporting'), async () => {
       const out = await api.export_backup();
-      if (out.cancelled) return '已取消。';
-      if (!out.ok) return '导出失败：' + (out.message || '未知错误');
-      return `导出完成：${out.path}\n共 ${out.files} 个文件，${(out.size / 1048576).toFixed(1)} MB。`;
+      if (out.cancelled) return t('data.cancelled');
+      if (!out.ok) return t('data.exportFailed', { err: out.message || t('data.unknownError') });
+      return t('data.exported', { path: out.path, files: out.files, mb: (out.size / 1048576).toFixed(1) });
     });
   }
 
   async function importBackup() {
     if (!api) return;
-    if (!confirm('导入会用备份替换当前全部记忆数据。\n当前数据目录会先改名保留，不会被删除。\n导入期间服务会短暂停止。\n\n继续吗？')) return;
-    await runDataAction($('btn-import-backup'), '请选择要导入的备份文件…', async () => {
+    if (!confirm(t('data.confirmImport'))) return;
+    await runDataAction($('btn-import-backup'), t('data.chooseImport'), async () => {
       const out = await api.import_backup();
-      if (out.cancelled) return '已取消。';
-      if (!out.ok) return '导入失败：' + (out.message || '未知错误');
-      const kept = out.previous ? `\n原数据已保留在：${out.previous}` : '';
-      const restart = out.restarted === false ? '\n服务未能自动启动，请到上方点击「启动」。' : '';
-      return `导入完成，共恢复 ${out.files} 个文件。${kept}${restart}${describeReindex(out.reindex)}`;
+      if (out.cancelled) return t('data.cancelled');
+      if (!out.ok) return t('data.importFailed', { err: out.message || t('data.unknownError') });
+      const kept = out.previous ? t('data.keptPrevious', { path: out.previous }) : '';
+      const restart = out.restarted === false ? t('data.restartFailed') : '';
+      return t('data.imported', { files: out.files }) + kept + restart + describeReindex(out.reindex);
     });
   }
 
   async function rebuildIndex() {
     if (!api) return;
-    if (!confirm('将按源数据重新生成全部向量索引，数据越多耗时越长，期间检索结果可能不完整。\n\n继续吗？')) return;
-    await runDataAction($('btn-rebuild-index'), '正在重建索引，请稍候…', async () => {
+    if (!confirm(t('data.confirmRebuild'))) return;
+    await runDataAction($('btn-rebuild-index'), t('data.rebuilding'), async () => {
       $('btn-cancel-reindex').style.display = '';
       try {
         const out = await api.rebuild_index();
-        return out.message || (out.ok ? '向量索引已重建。' : '重建索引失败');
+        return out.message || t(out.ok ? 'data.rebuilt' : 'data.rebuildFailed');
       } finally {
         $('btn-cancel-reindex').style.display = 'none';
       }

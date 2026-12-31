@@ -1,71 +1,78 @@
-# OpenViking 个人版（OpenViking-personal）
+<p align="center">
+  <strong>English</strong> | <a href="README_ZH.md">简体中文</a>
+</p>
 
-基于开源项目 [**OpenViking**](https://github.com/volcengine/OpenViking) 封装的 Windows 桌面应用与一键安装程序（`.exe`），免去手动配置 Python、Node.js 和复杂依赖的繁琐步骤，开箱即用，方便在个人电脑上快速运行本地化 AI 记忆库与智能体接入服务。
+# OpenViking Personal
+
+A Windows desktop application and one-click installer (`.exe`) built on top of the open-source [**OpenViking**](https://github.com/volcengine/OpenViking) project. It bundles a portable Python & Node.js runtime so you can run a local AI memory store and connect your coding/desktop agents out of the box — with zero manual environment setup.
 
 > [!NOTE]
-> 本项目为个人封装工具，旨在解决目前官方尚未提供 Windows 一键安装包与图形化管理壳的使用门槛。如果后续 [OpenViking 官方](https://github.com/volcengine/OpenViking) 推出了类似的简化桌面版或一键安装方案，**请优先使用官方版本**，届时本仓库将停止维护。
+> This is an independent community wrapper created to fill the gap while no official simplified Windows desktop / one-click installer exists yet. Once the [OpenViking team](https://github.com/volcengine/OpenViking) releases an official simplified desktop or installer edition, **please prefer the official release** — this repository will be archived at that point.
 
-## 为什么用它？
+## Why Use It?
 
-**跨 Agent、跨平台、跨会话共享记忆**是它最核心的能力：
+**Cross-agent, cross-platform, cross-session shared memory** is its core superpower:
 
-- 无论你本机使用的是 **Claude Code、Codex、Cursor、Antigravity、TRAE、GitHub Copilot、OpenCode、DeepSeek Harness、MiniMax Code** 还是其他支持 MCP（Model Context Protocol，模型上下文协议）的智能体，只要一键接入本机运行的 OpenViking 个人版，即可**全体共享同一套本地记忆库**。
-- 在一个 Agent 或会话中沉淀下来的个人偏好、项目背景、架构决策与经验资料，切换到另一个 Agent 或开启全新会话时也能自动召回、无缝延续，真正打破不同 AI 工具之间的记忆孤岛，且所有数据完全保存在本地。
+- Whether you use **Claude Code, Codex, Cursor, Antigravity, TRAE, GitHub Copilot, OpenCode, DeepSeek Harness, MiniMax Code**, or any other MCP (Model Context Protocol) compatible agent on your computer, connecting them to OpenViking Personal lets **every agent share the exact same local memory store**.
+- Preferences, project context, architectural decisions, and knowledge captured in one agent or session are automatically recalled when you switch to another agent or start a fresh conversation — breaking memory silos across AI tools while keeping all data 100% local.
+- **Full Bilingual UI (English & 简体中文)**: Automatically matches your Windows or installer language on first launch, with a one-click `中文 / EN` hot-switcher in the sidebar.
 
-## 界面预览
+## Interface Preview
 
-### 概览
-查看记忆条数、已接入智能体数量、服务状态与最近保存的记忆，并可一键打开 OpenViking Studio 管理界面。
+### Overview
+Monitor memory count, detected agents, service status, and recent memories, or launch OpenViking Studio in one click.
 
-![概览](docs/assets/01-overview.png)
+![Overview](docs/assets/01-overview.png)
 
-### 智能体接入
-自动检测本机已安装的编码与桌面智能体（Claude Code、Codex、GitHub Copilot、Cursor、TRAE、DeepSeek Harness、MiniMax Code 等），支持离线插件包一键完整集成或复制接入提示词。
+### Agents
+Automatically detects installed local coding & desktop agents and connects them in one click using offline plugin bundles, or generates a ready-to-paste setup prompt for any agent.
 
-![智能体接入](docs/assets/02-agents.png)
+![Agents](docs/assets/02-agents.png)
 
-### 设置
-可视化配置服务端口、大模型与向量模型的 OpenAI 兼容网关、模型名称与向量维度，支持独立连通性测试、数据备份恢复与重建索引。
+### Settings
+Visually configure the service port, OpenAI-compatible LLM & Embedding gateways, model names, vector dimensions, independent connectivity tests, backup/restore, and vector index rebuilds.
 
-![设置](docs/assets/03-settings.png)
+![Settings](docs/assets/03-settings.png)
 
-### 日志
-实时查看服务运行日志与脱敏异常日志，支持自动刷新、一键复制及打开日志目录。
+### Logs
+Inspect live server logs and redacted application error logs with auto-refresh, one-click copy, and quick folder access.
 
-![日志](docs/assets/04-logs.png)
+![Logs](docs/assets/04-logs.png)
 
-### 使用指南
-内置离线图文操作手册，随时查阅 OpenViking 核心概念与 Studio 管理台用法，并可重新播放新手引导。
+### User Guide
+Built-in offline illustrated walkthrough (available in both English and Chinese) covering core OpenViking concepts and Studio usage, plus an interactive onboarding tour.
 
-![使用指南](docs/assets/05-guide.png)
+![User Guide](docs/assets/05-guide.png)
 
-### 更新日志
-内置版本变更说明，直观查看每个版本的新功能、优化与修复。
+### Changelog
+Built-in bilingual release history showing what changed in each version.
 
-![更新日志](docs/assets/06-changelog.png)
+![Changelog](docs/assets/06-changelog.png)
 
-## 目录结构
+## Repository Structure
 
-- `app/`：桌面壳（`pywebview` + 系统托盘）、服务与配置管理、智能体目录与前端界面
-- `packaging/`：Inno Setup 安装脚本（`openviking-personal.iss`）、C# 启动器（`launcher.cs`）与中文语言包
-- `scripts/`：打包脚本（`build.ps1`）、运行时补丁与冒烟校验、内核升级与离线插件构建脚本
-- `docs/`：OpenViking Studio 使用指南、配图与界面预览
-- `tests/`：核心逻辑单元测试（`unittest`）
+- `app/`: Desktop shell (`pywebview` + system tray), service & settings manager, agent catalog, i18n module, and web UI
+- `packaging/`: Bilingual Inno Setup 6 script (`openviking-personal.iss`), C# launcher (`launcher.cs`), and Simplified Chinese language pack
+- `scripts/`: Build script (`build.ps1`), cloud runtime assembler (`assemble_runtime.py`), runtime patching & smoke tests, core upgrade, and offline plugin packaging scripts
+- `docs/`: Bilingual OpenViking Studio guides, illustrations, and UI screenshots
+- `tests/`: Unit test suite (`unittest`)
 
-## 开发与打包
+## Development & Packaging
 
-运行单元测试：
+Run unit tests:
 
 ```powershell
 python -m unittest discover -s tests
 ```
 
-打包 Windows 安装程序（需预先准备好 `build\runtime` 便携运行时及 Inno Setup 6）：
+Build the Windows installer locally (requires a prepared `build\runtime` portable runtime and Inno Setup 6):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 ```
 
-## 开源协议与致谢
+Or trigger `.github/workflows/release.yml` on GitHub Actions to assemble the portable runtime, run all tests, build the `.exe` installer, and publish a GitHub Release automatically.
 
-本项目封装代码采用 [Apache-2.0](LICENSE) 协议开源；上游核心项目为 [volcengine/OpenViking](https://github.com/volcengine/OpenViking)（遵循其原 AGPL-3.0 协议）。
+## License & Attribution
+
+The wrapper code in this repository is licensed under the [Apache-2.0](LICENSE) License. The upstream core project is [volcengine/OpenViking](https://github.com/volcengine/OpenViking) (licensed under AGPL-3.0).

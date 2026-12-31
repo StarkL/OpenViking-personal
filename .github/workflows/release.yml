@@ -100,17 +100,23 @@ jobs:
           $version = $env:APP_VERSION
           $tag = if ($env:GITHUB_REF -like "refs/tags/v*") { $env:GITHUB_REF_NAME } else { "v$version" }
 
-          # 从 app/更新日志.md 提取当前版本变更说明作为 Release Notes
-          $changelog = Get-Content app/更新日志.md -Raw -Encoding utf8
-          $pattern = "(?ms)^(## $([regex]::Escape($version))（.*?)(?=^## |\z)"
-          $notes = if ($changelog -match $pattern) { $Matches[1].Trim() } else { "OpenViking 个人版 v$version" }
+          # 从 app/CHANGELOG.md 和 app/更新日志.md 提取当前版本中英双语变更说明
+          $changelogEn = if (Test-Path app/CHANGELOG.md) { Get-Content app/CHANGELOG.md -Raw -Encoding utf8 } else { "" }
+          $changelogZh = Get-Content app/更新日志.md -Raw -Encoding utf8
+          $pattern = "(?ms)^(## $([regex]::Escape($version))\s*[（(].*?)(?=^## |\z)"
+          $notesEn = if ($changelogEn -match $pattern) { $Matches[1].Trim() } else { "" }
+          $notesZh = if ($changelogZh -match $pattern) { $Matches[1].Trim() } else { "" }
+          $sections = @()
+          if ($notesEn) { $sections += $notesEn }
+          if ($notesZh) { $sections += $notesZh }
+          if (-not $sections.Count) { $sections += "OpenViking Personal v$version" }
           $sha = (Get-Content dist/SHA256SUMS.txt -Raw).Trim()
           $fence = '```'
           $body = @(
-            $notes,
+            ($sections -join "`n`n---`n`n"),
             "",
             "---",
-            "**校验值（SHA-256）**：",
+            "**SHA-256 Checksum / 校验值**：",
             "${fence}text",
             $sha,
             $fence
@@ -122,12 +128,13 @@ jobs:
           gh release view $tag 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) { $exists = $true }
 
+          $releaseTitle = "OpenViking Personal $tag / OpenViking 个人版 $tag"
           if ($exists) {
             gh release upload $tag "$env:EXE_PATH" "dist/SHA256SUMS.txt" --clobber
-            gh release edit $tag --title "OpenViking 个人版 $tag" --notes-file $notesFile
+            gh release edit $tag --title $releaseTitle --notes-file $notesFile
           } else {
             gh release create $tag "$env:EXE_PATH" "dist/SHA256SUMS.txt" `
-              --title "OpenViking 个人版 $tag" `
+              --title $releaseTitle `
               --notes-file $notesFile `
               --target main
           }

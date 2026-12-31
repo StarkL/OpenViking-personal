@@ -1,7 +1,7 @@
 ﻿; OpenViking 个人版 - Inno Setup 安装脚本
 ; 构建：scripts\build.ps1（会准备 build\runtime 与 build\dist\app，再调用 ISCC）
 
-#define AppName "OpenViking 个人版"
+#define AppName "OpenViking Personal"
 ; 版本号唯一来源是 app\VERSION（程序界面也读它），升版只改那个文件
 #define VersionFile FileOpen("..\app\VERSION")
 #define AppVersion Trim(FileRead(VersionFile))
@@ -16,10 +16,10 @@
 AppId={{B8E2F4A1-7C3D-4E9B-A6F1-2D5C8B9E4A10}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=OpenViking 个人版
+AppPublisher=OpenViking Personal
 SetupIconFile=..\assets\openviking.ico
 DefaultDirName={autopf}\OpenVikingPersonal
-DefaultGroupName={#AppName}
+DefaultGroupName={cm:AppDisplayName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -32,9 +32,10 @@ OutputBaseFilename=OpenViking-personal-setup-{#AppVersion}
 Compression={#CompressionLevel}
 SolidCompression=yes
 WizardStyle=modern
+ShowLanguageDialog=auto
 DisableDirPage=no
 UsePreviousAppDir=yes
-UninstallDisplayName={#AppName}
+UninstallDisplayName={cm:AppDisplayName}
 ; 安装目录需要可写（用户级安装，不请求管理员）
 PrivilegesRequiredOverridesAllowed=dialog
 ; 升级时强制关闭占用安装目录文件的程序，且安装后不自动重启它们
@@ -44,10 +45,23 @@ RestartApplications=no
 UsePreviousTasks=no
 
 [Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimp"; MessagesFile: "ChineseSimplified.isl"
 
+[CustomMessages]
+english.AppDisplayName=OpenViking Personal
+chinesesimp.AppDisplayName=OpenViking 个人版
+english.RepairRuntime=Cleanly reinstall runtime (check if the app fails to start; takes longer)
+chinesesimp.RepairRuntime=完整重装运行环境（程序打不开或运行异常时勾选，耗时较长）
+english.UninstallShortcut=Uninstall OpenViking Personal
+chinesesimp.UninstallShortcut=卸载 OpenViking 个人版
+english.LaunchAfterInstall=Launch OpenViking Personal
+chinesesimp.LaunchAfterInstall=启动 OpenViking 个人版
+english.LangCode=en
+chinesesimp.LangCode=zh
+
 [Tasks]
-Name: "repairruntime"; Description: "完整重装运行环境（程序打不开或运行异常时勾选，耗时较长）"; Flags: unchecked
+Name: "repairruntime"; Description: "{cm:RepairRuntime}"; Flags: unchecked
 
 [Files]
 ; 应用代码（desktop.py / server_manager.py / extra_agents.py / ui）
@@ -60,14 +74,15 @@ Source: "..\build\runtime\*"; DestDir: "{app}\runtime"; Flags: recursesubdirs cr
 
 [Registry]
 Root: HKCU; Subkey: "Software\OpenVikingPersonal"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"
+Root: HKCU; Subkey: "Software\OpenVikingPersonal"; ValueType: string; ValueName: "Language"; ValueData: "{cm:LangCode}"
 
 [Icons]
-Name: "{group}\OpenViking 个人版"; Filename: "{app}\OpenViking.exe"; WorkingDir: "{app}"; IconFilename: "{app}\app\assets\openviking.ico"
-Name: "{userdesktop}\OpenViking 个人版"; Filename: "{app}\OpenViking.exe"; WorkingDir: "{app}"; IconFilename: "{app}\app\assets\openviking.ico"
-Name: "{group}\卸载 OpenViking 个人版"; Filename: "{uninstallexe}"
+Name: "{group}\{cm:AppDisplayName}"; Filename: "{app}\OpenViking.exe"; WorkingDir: "{app}"; IconFilename: "{app}\app\assets\openviking.ico"
+Name: "{userdesktop}\{cm:AppDisplayName}"; Filename: "{app}\OpenViking.exe"; WorkingDir: "{app}"; IconFilename: "{app}\app\assets\openviking.ico"
+Name: "{group}\{cm:UninstallShortcut}"; Filename: "{uninstallexe}"
 
 [Run]
-Description: "启动 OpenViking 个人版"; Filename: "{app}\OpenViking.exe"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+Description: "{cm:LaunchAfterInstall}"; Filename: "{app}\OpenViking.exe"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\runtime"

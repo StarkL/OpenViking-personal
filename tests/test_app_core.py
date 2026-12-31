@@ -1048,6 +1048,139 @@ class GuidePageTest(unittest.TestCase):
         self.assertIn("延伸阅读", page)
         self.assertIn('<a target="_blank" href="https://example.com/docs">', page)
 
+    def test_english_guide_drops_tested_scope_and_sets_en_lang(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+        try:
+            import build_guide
+        except ImportError:
+            self.skipTest("当前 Python 没有 markdown_it，请用 build\\runtime 运行")
+        page = build_guide.render_guide(
+            "## 1. Overview\nHello\n## 10. Tested Scope\nInternal notes\n## Further Reading\n- [Docs](https://example.com)\n",
+            lang="en",
+        )
+        self.assertIn('<html lang="en">', page)
+        self.assertIn("<title>User Guide</title>", page)
+        self.assertNotIn("Tested Scope", page)
+        self.assertNotIn("Internal notes", page)
+        self.assertIn('<a target="_blank" href="https://example.com">', page)
+
+
+class BilingualI18nTest(UserProfileEnvMixin, unittest.TestCase):
+    """中英双语全链路测试：语言持久化、前后端词典一致性、英文提示词/日志/安装包。"""
+
+    def setUp(self):
+        import i18n
+        self.i18n = i18n
+        self.home = self.use_temp_home()
+        prev_env = os.environ.pop("OV_PERSONAL_LANG", None)
+        self.i18n.reset_runtime_language()
+
+        def cleanup():
+            self.i18n.reset_runtime_language()
+            if prev_env is not None:
+                os.environ["OV_PERSONAL_LANG"] = prev_env
+            else:
+                os.environ.pop("OV_PERSONAL_LANG", None)
+
+        self.addCleanup(cleanup)
+
+    def test_language_persistence_preserves_upgrade_state(self):
+        server_manager.save_upgrade_state(server_manager.UPGRADE_DONE)
+        self.assertEqual(self.i18n.set_language("en"), "en")
+        self.i18n.reset_runtime_language()
+        self.assertEqual(self.i18n.get_language(), "en")
+        self.assertEqual(server_manager.load_upgrade_state(), server_manager.UPGRADE_DONE)
+        server_manager.save_upgrade_state(server_manager.UPGRADE_REINDEX_PENDING)
+        self.assertEqual(self.i18n.load_saved_language(), "en")
+
+    def test_english_backend_messages_prompts_and_changelog(self):
+        import agent_prompt
+        self.i18n.set_language("en")
+        err = server_manager.check_workspace_ascii(Path("D:\\记忆"))
+        self.assertIn("non-ASCII", err)
+
+        agents = {a["harness"]: a for a in agent_catalog.detect_all_agents("en")}
+        self.assertEqual(agents["dsh-desktop"]["name"], "DeepSeek Harness (Desktop)")
+        self.assertEqual(agents["antigravity"]["name"], "Antigravity (incl. agy)")
+        self.assertEqual(agents["claude"]["mode"], agent_catalog.MODE_FULL_EN)
+        self.assertEqual(agents["workbuddy"]["mode"], agent_catalog.MODE_MCP_ONLY_EN)
+
+        prompt = agent_prompt.build_agent_prompt("copilot", "GitHub Copilot", "http://127.0.0.1:19330", lang="en")
+        self.assertIn("[Server Info]", prompt)
+        self.assertIn("http://127.0.0.1:19330/mcp", prompt)
+        self.assertIn('"servers"', prompt)
+        self.assertNotIn("sk-", prompt.lower())
+
+        en_releases = server_manager.read_changelog("en")
+        self.assertIn(server_manager.read_app_version(), [r["version"] for r in en_releases])
+        self.assertEqual(en_releases[0]["sections"][0]["title"], "New")
+
+    def test_desktop_api_set_language_updates_window_and_tray(self):
+        import types
+        sys.modules.setdefault("webview", types.ModuleType("webview"))
+        import desktop
+
+        class FakeWin:
+            def __init__(self):
+                self.title = ""
+
+            def set_title(self, title):
+                self.title = title
+
+        class FakeTray:
+            def __init__(self):
+                self.title = ""
+                self.updated = 0
+
+            def update_menu(self):
+                self.updated += 1
+
+        win = FakeWin()
+        tray = FakeTray()
+        api = desktop.Api(manager=server_manager.ServerManager(log_dir=self.home / "logs"),
+                          window_ref={"window": win, "tray_icon": tray})
+        res = api.set_language("en")
+        self.assertEqual(res, {"ok": True, "language": "en"})
+        self.assertEqual(win.title, "OpenViking Personal")
+        self.assertIn("OpenViking Personal", tray.title)
+        self.assertEqual(tray.updated, 1)
+
+        res_zh = api.set_language("zh")
+        self.assertEqual(res_zh, {"ok": True, "language": "zh"})
+        self.assertEqual(win.title, "OpenViking 个人版")
+
+    def test_frontend_i18n_keys_are_complete_and_in_sync(self):
+        import re
+        html = (Path(__file__).resolve().parent.parent / "app" / "ui" / "index.html").read_text(encoding="utf-8")
+        # 提取 I18N.zh 与 I18N.en 两个对象块内的全部键
+        match = re.search(r"const I18N = \{\s*zh:\s*\{(.*?)\n\s*\},\s*en:\s*\{(.*?)\n\s*\},\s*\};", html, re.S)
+        self.assertIsNotNone(match, "I18N dictionary not found in index.html")
+        key_pat = re.compile(r"^\s*'([a-zA-Z0-9_.]+)'\s*:", re.M)
+        zh_keys = set(key_pat.findall(match.group(1)))
+        en_keys = set(key_pat.findall(match.group(2)))
+        self.assertEqual(zh_keys - en_keys, set(), f"Missing EN keys: {zh_keys - en_keys}")
+        self.assertEqual(en_keys - zh_keys, set(), f"Missing ZH keys: {en_keys - zh_keys}")
+
+        # 校验所有 data-i18n* 属性与脚本内 t('key') 调用都在词典里
+        attr_keys = set(re.findall(r'data-i18n(?:-(?:html|placeholder|title))?="([^"]+)"', html))
+        call_keys = set(re.findall(r"\bt\(\s*'([a-zA-Z0-9_.]+)'", html))
+        missing = (attr_keys | call_keys) - zh_keys
+        self.assertEqual(missing, set(), f"Undefined i18n keys referenced in index.html: {missing}")
+
+    def test_installer_and_readmes_are_bilingual(self):
+        root = Path(__file__).resolve().parent.parent
+        iss = (root / "packaging" / "openviking-personal.iss").read_text(encoding="utf-8-sig")
+        self.assertIn('Name: "english"', iss)
+        self.assertIn('Name: "chinesesimp"', iss)
+        self.assertIn('ValueName: "Language"', iss)
+
+        readme_en = (root / "README.md").read_text(encoding="utf-8")
+        readme_zh = (root / "README_ZH.md").read_text(encoding="utf-8")
+        self.assertIn("README_ZH.md", readme_en)
+        self.assertIn("README.md", readme_zh)
+        self.assertIn("https://github.com/volcengine/OpenViking", readme_en)
+        self.assertIn("https://github.com/volcengine/OpenViking", readme_zh)
+
 
 if __name__ == "__main__":
     unittest.main()
